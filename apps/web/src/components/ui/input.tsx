@@ -18,7 +18,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]"
+            className="block text-sm font-medium text-[var(--ink-primary)]"
           >
             {label}
           </label>
@@ -34,7 +34,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={type}
             ref={ref}
             className={cn(
-              "w-full h-11 px-3.5 bg-[var(--surface)] text-[var(--ink-primary)] text-sm rounded-lg border border-[var(--border-default)] transition-all duration-150 placeholder:text-[var(--ink-tertiary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] disabled:opacity-50 disabled:bg-[var(--surface-muted)]",
+              "w-full h-12 px-4 bg-[var(--surface)] text-[var(--ink-primary)] text-sm rounded-xl border border-[var(--border-default)] transition-all duration-150 placeholder:text-[var(--ink-tertiary)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 focus:ring-offset-0 focus:ring-1 focus:ring-[var(--primary)] disabled:opacity-50 disabled:bg-[var(--surface-muted)]",
               leftIcon && "pl-10",
               rightIcon && "pr-10",
               error && "border-[var(--status-cancelled-text)] focus:border-[var(--status-cancelled-text)] focus:ring-[var(--status-cancelled-text)]",

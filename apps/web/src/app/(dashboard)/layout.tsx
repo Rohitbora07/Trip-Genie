@@ -14,7 +14,7 @@ export default function DashboardLayout({
       </main>
       <footer className="border-t border-[var(--border-subtle)] bg-[var(--surface-muted)]/50 py-6 text-center text-xs text-[var(--ink-tertiary)]">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>© {new Date().getFullYear()} Trip Genie Atelier — Autonomous Travel Operations</p>
+          <p>© {new Date().getFullYear()} Trip Genie</p>
           <div className="flex items-center gap-4 text-[11px]">
             <span>Human-in-the-Loop Recovery</span>
             <span>•</span>

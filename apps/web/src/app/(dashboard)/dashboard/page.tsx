@@ -2,259 +2,189 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import {
-  Compass,
-  Plus,
-  Sparkles,
-  Plane,
-  AlertTriangle,
-  RefreshCw,
-  ShieldCheck,
-  Zap,
-  Activity,
-} from "lucide-react";
+import { Compass, Plus, LifeBuoy, MapPin, AlertTriangle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Photo } from "@/components/ui/photo";
+import { Reveal } from "@/components/ui/reveal";
+import { Scenic } from "@/components/ui/scenic";
 import { TripCard } from "@/components/trips/trip-card";
 import { TripFilters, type FilterCategory } from "@/components/trips/trip-filters";
 import { TripCardSkeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/providers/auth-provider";
 import { api, ApiError } from "@/lib/api";
+import { Countdown, Poster } from "@/components/dashboard/dashboard-parts";
+import { DASHBOARD_BANNER, DESTINATIONS, VIBES } from "@/lib/content";
 import type { Trip } from "@/types/api";
 
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
 function DashboardContent() {
+  const { user } = useAuth();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [filter, setFilter] = useState<FilterCategory>("ALL");
   const [isLoading, setIsLoading] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // Fetch real trips from backend API
   const loadTrips = async () => {
     setIsLoading(true);
     setApiError(null);
     try {
-      const serverTrips = await api.trips.getAll();
-      setTrips(Array.isArray(serverTrips) ? serverTrips : []);
+      const res = await api.trips.getAll();
+      setTrips(Array.isArray(res) ? res : []);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setApiError(err.message);
-      } else {
-        setApiError("Unable to connect to Trip Genie API (port 4000). Ensure the backend server is running.");
-      }
+      setApiError(err instanceof ApiError ? err.message : "We couldn’t reach the server. Please check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
   };
+  useEffect(() => { loadTrips(); }, []);
 
-  useEffect(() => {
-    loadTrips();
-  }, []);
+  const filtered = trips.filter((t) =>
+    filter === "ALL" ? true : filter === "ACTIVE" ? t.status === "ACTIVE" : filter === "DRAFT" ? t.status === "DRAFT" || t.status === "PLANNED" : t.status === "COMPLETED"
+  );
 
-  const safeTrips = Array.isArray(trips) ? trips : [];
-
-  // Filter trips
-  const filteredTrips = safeTrips.filter((trip) => {
-    if (filter === "ALL") return true;
-    if (filter === "ACTIVE") return trip.status === "ACTIVE";
-    if (filter === "DRAFT") return trip.status === "DRAFT" || trip.status === "PLANNED";
-    if (filter === "COMPLETED") return trip.status === "COMPLETED";
-    return true;
-  });
+  const now = Date.now();
+  const upcoming = trips.filter((t) => new Date(t.startDate).getTime() > now).sort((a, b) => +new Date(a.startDate) - +new Date(b.startDate));
+  const next = upcoming[0];
+  const firstName = user?.name?.split(" ")[0];
+  const month = new Date().getMonth() + 1;
+  const monthName = new Date().toLocaleString("en-IN", { month: "long" });
+  const inSeason = DESTINATIONS.filter((d) => d.months.includes(month));
+  const carousel = [...inSeason, ...DESTINATIONS.filter((d) => !d.months.includes(month))];
 
   return (
-    <div className="space-y-8">
-      {/* 1. Atelier Header & Title */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[var(--border-default)]">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--surface-muted)] text-[var(--primary)] border border-[var(--border-default)] text-[11px] font-semibold tracking-wide uppercase font-mono shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-[var(--primary)] animate-pulse" />
-            <span>OPERATIONAL MANIFEST ATELIER</span>
-          </div>
-          <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--ink-primary)]">
-            Expeditions &amp; Manifests
-          </h1>
-          <p className="text-sm text-[var(--ink-secondary)] max-w-xl font-sans leading-relaxed">
-            Curated travel portfolios backed by continuous disruption telemetry, multi-option AI recovery, and cryptographic audit ledgers.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="md"
-            onClick={loadTrips}
-            isLoading={isLoading}
-            className="gap-2 bg-[var(--surface)] border-[var(--border-default)] shadow-xs hover:border-[var(--border-strong)]"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sync Backend</span>
-          </Button>
-
-          <Link href="/trips/new">
-            <Button variant="accent" size="md" className="gap-2 shadow-xs">
-              <Plus className="w-4 h-4" />
-              <span>Plan New Journey</span>
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* 2. Operations Metrics Bar */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)] font-mono">
-            <span>REGISTERED EXPEDITIONS</span>
-            <Plane className="w-3.5 h-3.5 text-[var(--primary)]" />
-          </div>
-          <p className="font-serif text-3xl font-semibold text-[var(--ink-primary)]">
-            {isLoading ? "—" : safeTrips.length.toString().padStart(2, "0")}
-          </p>
-          <p className="text-[11px] text-[var(--ink-secondary)] font-mono truncate">
-            {safeTrips.length > 0
-              ? `${safeTrips.filter((t) => t.status === "ACTIVE").length} Active in Database`
-              : "Ready to plan"}
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)] font-mono">
-            <span>TELEMETRY SENSORS</span>
-            <Activity className="w-3.5 h-3.5 text-[var(--accent)] animate-pulse" />
-          </div>
-          <p className="font-serif text-3xl font-semibold text-[var(--ink-primary)]">14</p>
-          <p className="text-[11px] text-[var(--ink-secondary)] font-mono">
-            OSM • Open-Meteo • Aviation
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)] font-mono">
-            <span>LANGGRAPH ENGINE</span>
-            <Zap className="w-3.5 h-3.5 text-[var(--primary)]" />
-          </div>
-          <p className="font-serif text-3xl font-semibold text-[var(--ink-primary)]">&lt; 30s</p>
-          <p className="text-[11px] text-[var(--status-confirmed-text)] font-medium">
-            FastAPI + Groq Active
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)] font-mono">
-            <span>HUMAN SOVEREIGNTY</span>
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--primary)]" />
-          </div>
-          <p className="font-serif text-3xl font-semibold text-[var(--ink-primary)]">100%</p>
-          <p className="text-[11px] text-[var(--ink-secondary)] font-mono">
-            Immutable Audit Trail
-          </p>
-        </div>
-      </div>
-
-      {/* API Connection Banner (if backend unreachable) */}
-      {apiError && (
-        <div className="p-4 rounded-xl bg-[var(--status-cancelled-bg)] border border-[var(--status-cancelled-border)] flex items-start justify-between gap-4 text-xs text-[var(--status-cancelled-text)]">
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold">Backend Connection Notice</p>
-              <p className="text-[11px] text-[var(--ink-secondary)] mt-0.5">{apiError}</p>
+    <div className="space-y-14">
+      {/* Cinematic hero */}
+      <section className="animate-fade-up relative -mt-2 overflow-hidden rounded-[2rem] bg-[var(--night)] text-[var(--cream)] shadow-2xl grain min-h-[30rem]">
+        <Photo src={DASHBOARD_BANNER} variant="dusk" seed={1} kenburns />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#12261D]/95 via-[#12261D]/60 to-[#12261D]/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#12261D]/80 to-transparent" />
+        <div className="relative z-10 p-7 sm:p-12 grid lg:grid-cols-[1fr_auto] gap-10 items-end min-h-[30rem]">
+          <div className="self-center max-w-2xl">
+            <p className="animate-fade-up delay-1 text-xs uppercase tracking-[0.3em] text-[var(--gold)]">{greeting()}{firstName ? `, ${firstName}` : ""}</p>
+            <h1 className="animate-fade-up delay-2 mt-3 font-serif text-5xl sm:text-7xl leading-[1.02] tracking-tight">
+              {next ? <>Your adventure<br /><span className="italic text-[var(--gold)]">is almost here.</span></> : <>Your next journey<br /><span className="italic text-[var(--gold)]">is waiting.</span></>}
+            </h1>
+            <p className="animate-fade-up delay-3 mt-5 text-lg text-[var(--cream)]/80 max-w-lg">Tell us where you want to go. We’ll build the whole plan and rework it if anything changes.</p>
+            <form action="/trips/new" className="animate-fade-up delay-4 mt-8 glass rounded-2xl p-2 flex flex-col sm:flex-row gap-2 max-w-xl">
+              <label className="flex-1 flex items-center gap-3 px-4 py-3">
+                <MapPin className="w-4 h-4 text-[var(--gold)]" />
+                <input name="destination" placeholder="Try Kerala, Ladakh, Varanasi, Milan…" className="bg-transparent outline-none w-full placeholder:text-[var(--cream)]/50" />
+              </label>
+              <button className="btn-sheen inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] px-6 py-3 font-medium text-white transition-all active:scale-[0.98]">Start planning <ArrowRight className="w-4 h-4" /></button>
+            </form>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {DESTINATIONS.slice(0, 6).map((d) => (
+                <Link key={d.slug} href={`/trips/new?destination=${encodeURIComponent(d.name)}`} className="glass rounded-full px-4 py-1.5 text-sm hover:bg-white/20 transition-colors">{d.name}</Link>
+              ))}
             </div>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={loadTrips}
-            className="text-[11px] h-7 px-2.5 shrink-0 bg-[var(--surface)]"
-          >
-            Retry Connection
-          </Button>
+          {next && <div className="animate-float"><Countdown trip={next} /></div>}
         </div>
-      )}
+      </section>
 
-      {/* 3. Real-Time Disruption Demo Highlight Banner */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[var(--surface)] via-[var(--surface-muted)] to-[var(--surface)] border border-[var(--border-default)] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <div className="w-11 h-11 rounded-xl bg-[var(--status-confirmed-bg)] border border-[var(--status-confirmed-border)] flex items-center justify-center text-[var(--status-confirmed-text)] shrink-0 shadow-2xs">
-            <Sparkles className="w-5 h-5 text-[var(--accent)]" />
+      {/* Season picks */}
+      <section>
+        <Reveal className="flex items-end justify-between gap-4 mb-6">
+          <div>
+            <p className="text-xs uppercase tracking-[0.25em] text-[var(--accent)]">Perfect for {monthName}</p>
+            <h2 className="font-serif text-3xl sm:text-4xl mt-1">Destinations at their best right now</h2>
           </div>
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h3 className="font-serif text-lg font-semibold text-[var(--ink-primary)]">
-                Autonomous Travel-Ops Disruption Console
-              </h3>
-              <span className="px-2 py-0.5 rounded-full bg-[var(--status-confirmed-bg)] text-[var(--status-confirmed-text)] text-[10px] font-mono font-semibold border border-[var(--status-confirmed-border)]">
-                LANGGRAPH LINKED
-              </span>
+        </Reveal>
+        <div className="flex gap-5 overflow-x-auto snap-x pb-6 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
+          {carousel.map((d) => <Poster key={d.slug} d={d} highlight={d.months.includes(month)} />)}
+        </div>
+      </section>
+
+      {/* Vibes */}
+      <section>
+        <Reveal className="mb-6">
+          <p className="text-xs uppercase tracking-[0.25em] text-[var(--accent)]">Find your kind of trip</p>
+          <h2 className="font-serif text-3xl sm:text-4xl mt-1">What are you in the mood for?</h2>
+        </Reveal>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {VIBES.map((v, i) => {
+            const pick = DESTINATIONS.find((d) => d.vibe === v.id) ?? DESTINATIONS[0];
+            return (
+              <Reveal key={v.id} delay={i * 80}>
+                <Link href={`/trips/new?destination=${encodeURIComponent(pick.name)}`} className="group relative block h-64 sm:h-80 rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-shadow">
+                  <div className="absolute inset-0 transition-transform duration-1000 group-hover:scale-110"><Photo src={v.image} variant={v.variant} seed={v.seed} /></div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#12261D]/90 to-transparent" />
+                  <div className="absolute bottom-0 p-5 text-[var(--cream)]"><h3 className="font-serif text-xl sm:text-2xl">{v.label}</h3><p className="text-xs sm:text-sm text-[var(--cream)]/70 mt-1">{v.blurb}</p></div>
+                </Link>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Your trips */}
+      <section className="space-y-6">
+        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-[0.25em] text-[var(--accent)]">Your journeys</p>
+            <h2 className="font-serif text-3xl sm:text-4xl mt-1">My trips</h2>
+          </div>
+          <TripFilters currentFilter={filter} onFilterChange={setFilter} trips={trips} />
+        </Reveal>
+
+        {apiError && (
+          <div className="p-4 rounded-xl bg-[var(--status-cancelled-bg)] border border-[var(--status-cancelled-border)] flex items-center justify-between gap-4 text-sm text-[var(--status-cancelled-text)]">
+            <span className="flex items-center gap-2.5"><AlertTriangle className="w-4 h-4 shrink-0" />{apiError}</span>
+            <Button variant="outline" size="sm" onClick={loadTrips} className="shrink-0">Try again</Button>
+          </div>
+        )}
+
+        {/* Help card */}
+        {trips.length > 0 && (
+          <Reveal>
+            <Link href={`/trips/${trips[0].id}/disruptions`} className="group relative block overflow-hidden rounded-2xl bg-[var(--night-2)] text-[var(--cream)] p-6 sm:p-7 shadow-md hover:shadow-2xl transition-shadow">
+              <Scenic variant="dusk" seed={5} className="opacity-40 transition-transform duration-1000 group-hover:scale-110" />
+              <div className="relative z-10 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <span className="w-12 h-12 rounded-full glass grid place-items-center"><LifeBuoy className="w-5 h-5 text-[var(--gold)]" /></span>
+                  <div>
+                    <h3 className="font-serif text-xl">Something go wrong on a trip?</h3>
+                    <p className="text-sm text-[var(--cream)]/70">Flight delayed, bad weather, place closed. We’ll suggest new plans.</p>
+                  </div>
+                </div>
+                <ArrowRight className="w-5 h-5 shrink-0 transition-transform group-hover:translate-x-2" />
+              </div>
+            </Link>
+          </Reveal>
+        )}
+
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"><TripCardSkeleton /><TripCardSkeleton /><TripCardSkeleton /></div>
+        ) : filtered.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filtered.map((trip, i) => (<Reveal key={trip.id} delay={(i % 3) * 90}><TripCard trip={trip} /></Reveal>))}
+          </div>
+        ) : (
+          <Reveal>
+            <div className="relative overflow-hidden rounded-3xl bg-[var(--night)] text-[var(--cream)] text-center px-6 py-20">
+              <Scenic variant="coast" seed={4} className="opacity-60" />
+              <div className="absolute inset-0 bg-[#12261D]/40" />
+              <div className="relative z-10 space-y-4">
+                <span className="animate-float w-14 h-14 mx-auto rounded-full glass grid place-items-center"><Compass className="w-6 h-6 text-[var(--gold)]" /></span>
+                <h3 className="font-serif text-3xl">{trips.length ? "No trips match this filter" : "Your first adventure starts here"}</h3>
+                <p className="text-[var(--cream)]/75 max-w-md mx-auto">{trips.length ? "Try a different filter above." : "Tell us where and when, and we’ll build a day-by-day plan for you."}</p>
+                {!trips.length && <Link href="/trips/new"><Button variant="accent" size="lg" className="btn-sheen gap-2 mt-2"><Plus className="w-4 h-4" />Plan my first trip</Button></Link>}
+              </div>
             </div>
-            <p className="text-xs text-[var(--ink-secondary)] leading-relaxed max-w-2xl font-sans">
-              Test real-world incident handling: simulate heavy rainstorms, flight delays, or museum closures to review side-by-side recovery diffs with human approval.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0">
-          <Link href={safeTrips.length > 0 ? `/trips/${safeTrips[0].id}/disruptions` : "/trips/new"}>
-            <Button variant="primary" size="md" className="gap-2 shadow-xs">
-              <AlertTriangle className="w-4 h-4 text-[#B85D38]" />
-              <span>{safeTrips.length > 0 ? "Simulate Disruption" : "Plan First Trip"}</span>
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* 4. Filter Strip & Count */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-        <TripFilters currentFilter={filter} onFilterChange={setFilter} trips={safeTrips} />
-        <span className="text-xs text-[var(--ink-tertiary)] font-mono">
-          Showing {filteredTrips.length} of {safeTrips.length} expeditions
-        </span>
-      </div>
-
-      {/* 5. Expeditions Grid or Skeletons or Empty State */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <TripCardSkeleton />
-          <TripCardSkeleton />
-          <TripCardSkeleton />
-        </div>
-      ) : filteredTrips.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredTrips.map((trip) => (
-            <TripCard key={trip.id} trip={trip} />
-          ))}
-        </div>
-      ) : (
-        <div className="py-16 px-6 text-center rounded-2xl bg-[var(--surface)] border border-dashed border-[var(--border-default)] space-y-4 shadow-xs">
-          <div className="w-12 h-12 mx-auto rounded-xl bg-[var(--surface-muted)] border border-[var(--border-default)] flex items-center justify-center text-[var(--primary)] shadow-2xs">
-            <Compass className="w-6 h-6" />
-          </div>
-          <div className="space-y-1.5">
-            <h3 className="font-serif text-xl font-semibold text-[var(--ink-primary)]">
-              No expeditions in your manifest yet
-            </h3>
-            <p className="text-xs text-[var(--ink-secondary)] max-w-md mx-auto leading-relaxed">
-              Create your first journey with custom destination, dates, pace, and dietary guidelines to trigger autonomous itinerary synthesis.
-            </p>
-          </div>
-          <Link href="/trips/new" className="inline-block">
-            <Button variant="accent" size="md" className="gap-2 shadow-xs">
-              <Plus className="w-4 h-4" />
-              <span>Create Your First Journey</span>
-            </Button>
-          </Link>
-        </div>
-      )}
+          </Reveal>
+        )}
+      </section>
     </div>
   );
 }
 
 export default function DashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-8 text-center text-sm text-[var(--ink-tertiary)] font-serif">
-          Opening Atelier Dashboard...
-        </div>
-      }
-    >
+    <Suspense fallback={<div className="p-8 text-center text-sm text-[var(--ink-tertiary)]">Loading your trips…</div>}>
       <DashboardContent />
     </Suspense>
   );

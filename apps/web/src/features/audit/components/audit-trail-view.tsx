@@ -19,7 +19,7 @@ function formatActionTitle(action: string, meta?: Record<string, unknown> | null
     case "DISRUPTION_REPORTED":
       return `Disruption Reported (${String(meta?.type ?? "INCIDENT").replace(/_/g, " ")})`;
     case "RECOVERY_PROPOSALS_GENERATED":
-      return `AI Synthesized ${meta?.proposalCount ?? 3} Recovery Options`;
+      return `AI Prepared ${meta?.proposalCount ?? 3} Recovery Options`;
     case "PROPOSAL_APPROVED":
       return `Recovery Proposal Approved (${String(meta?.strategy ?? "ACTIVE")})`;
     case "PROPOSAL_REJECTED":

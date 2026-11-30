@@ -57,7 +57,7 @@ export function RecoveryOptionsView({
           No active recovery proposals yet
         </h3>
         <p className="text-xs text-[var(--ink-secondary)] max-w-md mx-auto">
-          Trigger a scenario or submit a real disruption above to generate AI-backed recovery options with schedule diffs and budget impact.
+          Report a problem above and we’ll show you options here, including what moves and how it affects your budget.
         </p>
       </div>
     );
@@ -136,10 +136,10 @@ export function RecoveryOptionsView({
                 </div>
               </div>
 
-              {/* Semantic Visual Diff Items */}
+              {/* Semantic Visual Changes */}
               <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
                 <p className="text-[10px] uppercase font-mono tracking-wider font-semibold text-[var(--ink-tertiary)]">
-                  Schedule Adjustments (Diff Ledger)
+                  Schedule Adjustments (What changes)
                 </p>
 
                 {option.diffs.length === 0 ? (

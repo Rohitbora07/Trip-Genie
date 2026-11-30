@@ -110,6 +110,17 @@ export default function NewTripPage() {
   const [currency, setCurrency] = useState("INR");
   const [budget, setBudget] = useState("");
 
+  // Prefill from landing/dashboard links such as /trips/new?destination=Kerala+Backwaters
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const d = q.get("destination");
+    const s = q.get("start");
+    const n = Number(q.get("travelers"));
+    if (d) setDestinationSearch(d);
+    if (s) setStartDate(s);
+    if (n > 0) setTravelerCount(n);
+  }, []);
+
   // Preferences
   const [pace, setPace] = useState<"RELAXED" | "MODERATE" | "PACKED">("MODERATE");
   const [selectedDietary, setSelectedDietary] = useState<string[]>([]);
@@ -263,11 +274,11 @@ export default function NewTripPage() {
           className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-all shadow-2xs"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Expeditions</span>
+          <span>Back to my trips</span>
         </Link>
 
         <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--ink-tertiary)] hidden sm:inline">
-          Expeditions / Plan New Journey
+          Trips / Plan New Journey
         </span>
       </div>
 
@@ -691,7 +702,7 @@ export default function NewTripPage() {
               isLoading={isLoading}
             >
               <Sparkles className="w-4 h-4 text-[#B85D38]" />
-              <span>Create Expedition Manifest</span>
+              <span>Create Expedition Trips</span>
             </Button>
           </div>
         </div>

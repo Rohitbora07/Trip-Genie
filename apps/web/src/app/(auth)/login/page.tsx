@@ -1,5 +1,7 @@
 "use client";
 
+import { DEMO_LOGIN } from "@/lib/content";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -55,7 +57,7 @@ export default function LoginPage() {
           Welcome back
         </h2>
         <p className="text-sm text-[var(--ink-secondary)]">
-          Sign in to access your curated journeys and real-time operations.
+          Sign in to pick up your trip where you left off.
         </p>
       </div>
 
@@ -70,9 +72,9 @@ export default function LoginPage() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
-          label="Email Address"
+          label="Email"
           type="email"
-          placeholder="traveler@tripgenie.com"
+          placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           leftIcon={<Mail className="w-4 h-4" />}
@@ -118,29 +120,25 @@ export default function LoginPage() {
           className="w-full mt-2"
           isLoading={isLoading}
         >
-          Sign In to Atelier
+          Sign in
         </Button>
       </form>
 
-      {/* Demo Credentials Box */}
-      <div className="p-3.5 rounded-lg bg-[var(--surface-muted)] border border-[var(--border-default)] space-y-1">
-        <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
-          <span>PORTFOLIO DEMO CREDENTIALS</span>
-          <span className="text-[10px] text-[var(--primary)] font-mono">SEEDED</span>
+      {DEMO_LOGIN.email && (
+        <div className="p-3.5 rounded-lg bg-[var(--surface-muted)] border border-[var(--border-default)] space-y-1">
+          <span className="text-xs font-semibold text-[var(--ink-secondary)]">DEMO ACCOUNT</span>
+          <p className="text-xs text-[var(--ink-tertiary)] font-mono">{DEMO_LOGIN.email} / {DEMO_LOGIN.password}</p>
         </div>
-        <p className="text-xs text-[var(--ink-tertiary)] font-mono">
-          traveler@tripgenie.com / Password123!
-        </p>
-      </div>
+      )}
 
       {/* Switch to Register */}
       <p className="text-center text-sm text-[var(--ink-secondary)]">
-        Don&apos;t have an atelier account?{" "}
+        New to Trip Genie?{" "}
         <Link
           href="/register"
           className="text-[var(--primary)] font-semibold hover:underline"
         >
-          Create one now
+          Create a free account
         </Link>
       </p>
     </div>

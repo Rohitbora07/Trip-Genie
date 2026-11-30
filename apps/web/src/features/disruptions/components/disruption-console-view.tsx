@@ -59,7 +59,7 @@ function mapProposalToViewOption(p: RecoveryProposal, currency: string): Recover
       type: "ADDED",
       title,
       timeText: "Flexible timing",
-      note: "Added by LangGraph recovery engine.",
+      note: "Added by recovery helper.",
     });
   });
 
@@ -135,7 +135,7 @@ export function DisruptionConsoleView({ tripId }: DisruptionConsoleViewProps) {
     setIsSimulating(true);
     setErrorBanner(null);
     setSuccessToast(null);
-    setSimulationStep("1/3 Recording disruption event & queueing LangGraph recovery job...");
+    setSimulationStep("1/3 Recording disruption event & queueing Finding your options...");
 
     try {
       const created = await api.disruptions.create(tripId, {
@@ -150,7 +150,7 @@ export function DisruptionConsoleView({ tripId }: DisruptionConsoleViewProps) {
         },
       });
 
-      setSimulationStep("2/3 LangGraph analyzing schedule conflicts & computing recovery diffs...");
+      setSimulationStep("2/3 Checking how this affects your plan & computing recovery diffs...");
 
       const jobId = created.generationJob?.id;
       if (jobId) {
@@ -260,10 +260,10 @@ export function DisruptionConsoleView({ tripId }: DisruptionConsoleViewProps) {
             <span>TRAVEL-OPS INCIDENT RECOVERY CONSOLE</span>
           </div>
           <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--ink-primary)]">
-            Disruption &amp; Recovery Engine
+            Trip Rescue Center
           </h1>
           <p className="text-xs sm:text-sm text-[var(--ink-secondary)] max-w-2xl leading-relaxed font-sans">
-            Trigger real or simulated disruptions for {trip?.title || "your trip"}. LangGraph evaluates schedule collisions, synthesizes trade-offs, and awaits your approval before versioning the itinerary.
+            Flight delayed? Bad weather? Something closed? Tell us what happened to {trip?.title || "your trip"} and we’ll suggest new plans. Nothing changes until you approve.
           </p>
         </div>
 

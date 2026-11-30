@@ -90,7 +90,7 @@ function VerifyEmailContent() {
             Verify your email
           </h2>
           <p className="text-sm text-[var(--ink-secondary)]">
-            We dispatched a 6-digit verification code to{" "}
+            We sent a 6-digit code to{" "}
             <span className="font-medium text-[var(--ink-primary)] font-mono">
               {email || "your inbox"}
             </span>.

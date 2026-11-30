@@ -1,5 +1,7 @@
 "use client";
 
+import { TripBanner } from "@/components/trips/trip-banner";
+
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -93,7 +95,7 @@ export function TripTimelineView({ tripId }: TripTimelineViewProps) {
         </div>
         <div className="space-y-1">
           <h3 className="font-serif text-xl font-semibold text-[var(--ink-primary)]">
-            Could not load this expedition
+            Could not load this trip
           </h3>
           <p className="text-xs text-[var(--ink-secondary)] max-w-md mx-auto">
             {loadError}
@@ -103,7 +105,7 @@ export function TripTimelineView({ tripId }: TripTimelineViewProps) {
           <Link href="/dashboard">
             <Button variant="outline" size="sm" className="gap-1.5">
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Expeditions</span>
+              <span>Back to my trips</span>
             </Button>
           </Link>
           <Button
@@ -187,6 +189,7 @@ export function TripTimelineView({ tripId }: TripTimelineViewProps) {
 
   return (
     <div className="space-y-6">
+      {trip && <TripBanner trip={trip} dayCount={days.length} />}
       {/* Refresh error banner if trip already loaded */}
       {loadError && (
         <div className="p-3.5 rounded-xl bg-[var(--status-disrupted-bg)]/50 border border-[var(--status-disrupted-border)] flex items-center justify-between text-xs text-[var(--status-disrupted-text)]">
@@ -208,7 +211,7 @@ export function TripTimelineView({ tripId }: TripTimelineViewProps) {
           className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-medium transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Expeditions</span>
+          <span>Back to my trips</span>
         </Link>
 
         {/* Version Badge & Disruption Indicator */}
@@ -408,10 +411,10 @@ export function TripTimelineView({ tripId }: TripTimelineViewProps) {
           </div>
           <div className="space-y-1.5">
             <h3 className="font-serif text-xl font-semibold text-[var(--ink-primary)]">
-              No itinerary generated for this expedition yet
+              No plan for this trip yet
             </h3>
             <p className="text-xs text-[var(--ink-secondary)] max-w-md mx-auto leading-relaxed">
-              Generate an optimized day-by-day schedule using LangGraph &amp; Groq based on your dates, pace, and budget.
+              We’ll build a day-by-day plan around your dates, pace and budget.
             </p>
           </div>
           <Button
@@ -422,7 +425,7 @@ export function TripTimelineView({ tripId }: TripTimelineViewProps) {
             onClick={() => setGenerateTrigger((c) => c + 1)}
           >
             <Sparkles className="w-4 h-4 text-[#B85D38]" />
-            <span>Generate Itinerary with AI</span>
+            <span>Plan my days</span>
           </Button>
         </div>
       )}

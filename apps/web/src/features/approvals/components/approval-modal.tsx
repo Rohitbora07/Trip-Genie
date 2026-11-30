@@ -53,7 +53,7 @@ export function ApprovalModal({
                 Human Approval Required
               </h3>
               <p className="text-xs text-[var(--ink-secondary)]">
-                Confirm version activation for autonomous itinerary update
+                Confirm version activation for itinerary update
               </p>
             </div>
           </div>
@@ -66,7 +66,7 @@ export function ApprovalModal({
           </button>
         </div>
 
-        {/* Diff summary statement */}
+        {/* Summary of changes statement */}
         <div className="p-4 rounded-xl bg-[var(--surface-muted)] border border-[var(--border-default)] text-xs space-y-2">
           <p className="font-semibold text-[var(--ink-primary)]">
             Activating: {option.title}

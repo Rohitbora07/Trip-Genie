@@ -65,12 +65,12 @@ function ResetPasswordContent() {
     <div className="space-y-6">
       {/* Icon & Title */}
       <div className="space-y-3">
-        <div className="w-12 h-12 rounded-xl bg-[var(--surface-muted)] border border-[var(--border-default)] flex items-center justify-center text-[var(--accent)]">
+        <div className="w-12 h-12 rounded-full bg-[var(--primary)] shadow-md flex items-center justify-center text-[var(--accent)]">
           <ShieldAlert className="w-6 h-6" />
         </div>
         <div className="space-y-1">
           <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--ink-primary)]">
-            Create New Password
+            Choose a new password
           </h2>
           <p className="text-sm text-[var(--ink-secondary)]">
             Enter the 6-digit code sent to{" "}

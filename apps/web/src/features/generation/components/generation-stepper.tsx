@@ -36,8 +36,8 @@ const STEPS: GenerationStep[] = [
   },
   {
     id: 4,
-    label: "Autonomous Itinerary Ready",
-    detail: "Generated schedule saved and activated for your expedition.",
+    label: "Your itinerary is ready",
+    detail: "Generated schedule saved and activated for your trip.",
   },
 ];
 
@@ -190,7 +190,7 @@ export function GenerationStepper({
                   : "Drafting Schedule with AI"}
               </h3>
               <p className="text-xs text-[var(--ink-secondary)]">
-                LangGraph &amp; Groq Pipeline • Status: <span className="font-mono">{jobStatusLabel}</span>
+                Smart planner • Status: <span className="font-mono">{jobStatusLabel}</span>
               </p>
             </div>
           </div>

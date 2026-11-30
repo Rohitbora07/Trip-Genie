@@ -96,7 +96,7 @@ export function UserMenu() {
               className="flex items-center gap-2.5 px-4 py-2 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] transition-colors"
             >
               <Compass className="w-3.5 h-3.5 text-[var(--primary)]" />
-              <span>My Expeditions</span>
+              <span>My Trips</span>
             </Link>
             <Link
               href="/saved-places"

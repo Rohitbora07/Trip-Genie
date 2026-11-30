@@ -65,10 +65,10 @@ export default function RegisterPage() {
       {/* Header */}
       <div className="space-y-2">
         <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--ink-primary)]">
-          Join the Atelier
+          Create your account
         </h2>
         <p className="text-sm text-[var(--ink-secondary)]">
-          Create an account to begin planning and experiencing autonomous journeys.
+          Plan your first trip in a few minutes. It’s free.
         </p>
       </div>
 
@@ -94,7 +94,7 @@ export default function RegisterPage() {
         />
 
         <Input
-          label="Email Address"
+          label="Email"
           type="email"
           placeholder="alexander@traveler.com"
           value={email}
@@ -150,13 +150,13 @@ export default function RegisterPage() {
           className="w-full mt-2"
           isLoading={isLoading}
         >
-          Create Atelier Account
+          Create my free account
         </Button>
       </form>
 
       {/* Switch to Login */}
       <p className="text-center text-sm text-[var(--ink-secondary)]">
-        Already have an atelier account?{" "}
+        Already have an account?{" "}
         <Link
           href="/login"
           className="text-[var(--primary)] font-semibold hover:underline"

@@ -30,7 +30,7 @@ export function Navbar() {
                 Trip Genie
               </span>
               <span className="hidden sm:inline-block ml-2 text-[10px] tracking-widest uppercase font-mono px-1.5 py-0.5 rounded-sm bg-[var(--surface-muted)] text-[var(--ink-secondary)] border border-[var(--border-subtle)]">
-                Atelier
+                Trip Genie
               </span>
             </div>
           </Link>

@@ -20,8 +20,8 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "Trip Genie | Autonomous Travel Operations & Disruption Recovery",
-  description: "Curated itineraries and real-time autonomous travel recovery with human oversight.",
+  title: "Trip Genie | Plan trips that adapt when things change",
+  description: "Day-by-day itineraries, plus new options when your plans change. You approve every update.",
 };
 
 export default function RootLayout({

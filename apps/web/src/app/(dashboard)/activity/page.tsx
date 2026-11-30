@@ -115,7 +115,7 @@ export default function AiJobsActivityPage() {
             <Clock className="w-7 h-7 text-[var(--ink-tertiary)] mx-auto" />
             <h3 className="font-serif text-xl font-semibold">No AI jobs recorded yet</h3>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Create a trip and run Generate with AI to view background pipeline telemetry here.
+              Create a trip and run Generate with AI to view background pipeline live updates here.
             </p>
           </div>
         ) : (

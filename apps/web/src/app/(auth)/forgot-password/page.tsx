@@ -43,15 +43,15 @@ export default function ForgotPasswordPage() {
     <div className="space-y-6">
       {/* Icon & Title */}
       <div className="space-y-3">
-        <div className="w-12 h-12 rounded-xl bg-[var(--surface-muted)] border border-[var(--border-default)] flex items-center justify-center text-[var(--primary)]">
+        <div className="w-12 h-12 rounded-full bg-[var(--primary)] shadow-md flex items-center justify-center text-white">
           <KeyRound className="w-6 h-6" />
         </div>
         <div className="space-y-1">
           <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--ink-primary)]">
-            Reset Password
+            Forgot your password?
           </h2>
           <p className="text-sm text-[var(--ink-secondary)]">
-            Enter your email to receive a 6-digit verification code to reset your credentials.
+            No worries. Enter your email and we’ll send you a 6-digit code.
           </p>
         </div>
       </div>
@@ -67,9 +67,9 @@ export default function ForgotPasswordPage() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
-          label="Account Email"
+          label="Email"
           type="email"
-          placeholder="traveler@tripgenie.com"
+          placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           leftIcon={<Mail className="w-4 h-4" />}
@@ -84,7 +84,7 @@ export default function ForgotPasswordPage() {
           className="w-full mt-2"
           isLoading={isLoading}
         >
-          Send Reset Code
+          Send me the code
         </Button>
       </form>
 

@@ -104,11 +104,11 @@ export function SimulatorPanel({
               Travel-Ops Incident Console
             </h2>
             <Badge variant="accent" size="sm">
-              LANGGRAPH ENGINE
+              SMART HELPER
             </Badge>
           </div>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Report a real incident or run a scenario for {shortDest} to compute multi-option recovery diffs and apply them cleanly to a new version.
+            Something went wrong on your trip to {shortDest}? Tell us what happened and we’ll suggest a few ways to fix your plan.
           </p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { Scenic, variantFor } from "@/components/ui/scenic";
 import React from "react";
 import Link from "next/link";
 import { Calendar, MapPin, Users, ArrowUpRight, Sparkles, Clock } from "lucide-react";
@@ -14,6 +15,26 @@ const DESTINATION_THEMES: Record<string, { gradient: string; code: string; tag: 
     gradient: "from-[#5A2D1A] via-[#7E4126] to-[#3B1D10]",
     code: "IN • HERITAGE",
     tag: "Indian Expedition",
+  },
+  milan: {
+    gradient: "from-[#282338] via-[#403756] to-[#1A1626]",
+    code: "MXP • LIN",
+    tag: "Duomo & Lombardy",
+  },
+  amalfi: {
+    gradient: "from-[#1A3945] via-[#2A586B] to-[#10242B]",
+    code: "NAP • COAST",
+    tag: "Mediterranean Cliffside",
+  },
+  lisbon: {
+    gradient: "from-[#3F2A1F] via-[#664433] to-[#281A14]",
+    code: "LIS • ATLANTIC",
+    tag: "Hillsides & Trams",
+  },
+  marrakech: {
+    gradient: "from-[#522D1C] via-[#7C452C] to-[#361D12]",
+    code: "RAK • ATLAS",
+    tag: "Riads & Medina",
   },
   tokyo: {
     gradient: "from-[#17382B] via-[#244E3D] to-[#122A20]",
@@ -33,7 +54,7 @@ const DESTINATION_THEMES: Record<string, { gradient: string; code: string; tag: 
   swiss: {
     gradient: "from-[#1A2E35] via-[#2B4B57] to-[#101C20]",
     code: "ZRH • GVA",
-    tag: "Alpine Rail Manifest",
+    tag: "Alpine Rail Trips",
   },
   default: {
     gradient: "from-[#17382B] via-[#244E3D] to-[#122A20]",
@@ -83,9 +104,17 @@ export function TripCard({ trip }: TripCardProps) {
   const budgetNum = trip.budget ? Number(trip.budget) : null;
 
   const destLower = trip.destination.toLowerCase();
-  const indianKeywords = ["india", "bihar", "patna", "delhi", "mumbai", "goa", "jaipur", "kerala", "varanasi", "kolkata", "bengaluru", "hyderabad", "ladakh", "shimla", "manali", "udaipur", "agra", "rishikesh"];
+  const indianKeywords = ["india", "bihar", "patna", "delhi", "mumbai", "goa", "jaipur", "kerala", "varanasi", "kolkata", "bengaluru", "hyderabad", "ladakh", "shimla", "manali", "udaipur", "agra", "rishikesh", "hampi", "virupaksha", "pattadakal", "karnataka", "uttarakhand", "pithoragarh", "dehradun", "didihat"];
   const theme = indianKeywords.some((k) => destLower.includes(k))
     ? DESTINATION_THEMES.india
+    : destLower.includes("milan") || destLower.includes("duomo")
+    ? DESTINATION_THEMES.milan
+    : destLower.includes("amalfi")
+    ? DESTINATION_THEMES.amalfi
+    : destLower.includes("lisbon")
+    ? DESTINATION_THEMES.lisbon
+    : destLower.includes("marrakech") || destLower.includes("marrakesh")
+    ? DESTINATION_THEMES.marrakech
     : destLower.includes("tokyo")
     ? DESTINATION_THEMES.tokyo
     : destLower.includes("kyoto")
@@ -106,7 +135,7 @@ export function TripCard({ trip }: TripCardProps) {
         className={`h-40 w-full bg-gradient-to-br ${theme.gradient} relative p-5 flex flex-col justify-between text-white overflow-hidden`}
       >
         {/* Subtle architectural grain */}
-        <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] opacity-10 pointer-events-none" />
+        <Scenic variant={variantFor(trip.destination)} seed={trip.destination.length} className="opacity-60 mix-blend-soft-light" />
 
         {/* Top bar: Status Pill & Arrow Link */}
         <div className="relative z-10 flex items-center justify-between">
@@ -159,7 +188,7 @@ export function TripCard({ trip }: TripCardProps) {
           )}
         </div>
 
-        {/* Boarding-pass Manifest Metadata */}
+        {/* Boarding-pass Trips Metadata */}
         <div className="grid grid-cols-2 gap-3 py-2.5 border-y border-[var(--border-subtle)] text-xs text-[var(--ink-secondary)]">
           <div className="flex items-center gap-2">
             <Calendar className="w-3.5 h-3.5 text-[var(--ink-tertiary)] shrink-0" />

@@ -691,7 +691,7 @@ export function ItineraryRouteMap({
               type="button"
               onClick={handleRecenter}
               title="Fit entire route in view"
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-full border border-black/10 bg-white/95 backdrop-blur-md text-[11px] font-semibold text-[#18181B] hover:bg-white shadow-md transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-full border border-black/10 bg-white/95 backdrop-blur-md text-[11px] font-semibold text-[#18181B] hover:bg-[var(--surface-card)] shadow-md transition-colors"
             >
               <LocateFixed className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Fit</span>
@@ -699,7 +699,7 @@ export function ItineraryRouteMap({
           </div>
         </div>
 
-        {/* Bottom-Left Floating Distance & Travel Time Pill (OSRM Road Telemetry) */}
+        {/* Bottom-Left Floating Distance & Travel Time Pill (OSRM Road Live updates) */}
         {roadRoute && (
           <div className="pointer-events-none absolute bottom-5 left-3.5 z-[400]">
             <div className="pointer-events-auto inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white/95 backdrop-blur-md border border-black/10 shadow-md text-xs text-[#18181B]">
@@ -717,7 +717,7 @@ export function ItineraryRouteMap({
 
       {/* Overlapping Crisp White Route Card Sheet */}
       {positionedStops.length > 0 && (
-        <div className="relative z-[410] -mt-3 rounded-t-2xl bg-white border-t border-black/5 px-4 py-3.5">
+        <div className="relative z-[410] -mt-3 rounded-t-2xl bg-[var(--surface-card)] border-t border-black/5 px-4 py-3.5">
           <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
             {positionedStops.map((stop, idx) => {
               const isSelected = stop.activity.id === selectedActivityId;
@@ -739,7 +739,7 @@ export function ItineraryRouteMap({
                   className={`group flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left shrink-0 transition-all ${
                     isSelected
                       ? "bg-[#18181B] text-white border-[#18181B] shadow-sm"
-                      : "bg-[#FAFAF9] text-[#18181B] border-[#E7E5E4] hover:border-[#A8A29E] hover:bg-white"
+                      : "bg-[#FAFAF9] text-[#18181B] border-[#E7E5E4] hover:border-[#A8A29E] hover:bg-[var(--surface-card)]"
                   }`}
                 >
                   <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />

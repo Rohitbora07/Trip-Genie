@@ -130,7 +130,7 @@ export default function SavedPlacesPage() {
               Saved Places &amp; Inspiration
             </h1>
             <p className="text-xs sm:text-sm text-[var(--ink-secondary)] max-w-2xl">
-              Bookmark landmarks, stays, cafes, and mountain viewpoints via OpenStreetMap to reuse across upcoming expeditions.
+              Bookmark landmarks, stays, cafes, and mountain viewpoints via OpenStreetMap to reuse across upcoming trips.
             </p>
           </div>
           <Badge variant="outline" size="md">
