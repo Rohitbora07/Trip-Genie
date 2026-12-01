@@ -33,9 +33,9 @@ export function UserMenu() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 px-2 py-1 rounded-full bg-[var(--surface-muted)] animate-pulse">
-        <div className="w-8 h-8 rounded-full bg-[var(--border-default)]" />
-        <div className="hidden sm:block w-20 h-3 rounded bg-[var(--border-default)]" />
+      <div className="flex items-center gap-2 px-2 py-1 rounded-full bg-white/10 animate-pulse">
+        <div className="w-8 h-8 rounded-full bg-white/20" />
+        <div className="hidden sm:block w-20 h-3 rounded bg-white/20" />
       </div>
     );
   }
@@ -43,7 +43,11 @@ export function UserMenu() {
   if (!user) {
     return (
       <Link href="/login">
-        <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5 text-xs rounded-full border-white/25 bg-white/10 text-[var(--cream)] hover:bg-white/20 hover:text-white hover:border-white/40"
+        >
           <LogIn className="w-3.5 h-3.5" />
           <span>Sign In</span>
         </Button>
@@ -59,20 +63,20 @@ export function UserMenu() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2.5 p-1 sm:px-2.5 sm:py-1 rounded-full border border-[var(--border-default)] hover:border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-all select-none"
+        className="flex items-center gap-2.5 p-1 sm:px-2.5 sm:py-1 rounded-full border border-white/15 hover:border-white/30 bg-white/10 hover:bg-white/15 text-[var(--cream)] transition-all select-none"
       >
-        <div className="w-7 h-7 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-xs font-serif font-semibold shadow-2xs">
+        <div className="w-7 h-7 rounded-full bg-[var(--gold)] text-[#12261D] flex items-center justify-center text-xs font-serif font-bold shadow-2xs">
           {initial}
         </div>
         <div className="hidden sm:flex flex-col text-left">
-          <span className="text-xs font-semibold text-[var(--ink-primary)] line-clamp-1">
+          <span className="text-xs font-semibold text-[var(--cream)] line-clamp-1">
             {user.name || user.email.split("@")[0]}
           </span>
-          <span className="text-[10px] text-[var(--ink-tertiary)] font-mono leading-none">
+          <span className="text-[10px] text-[var(--cream)]/65 font-mono leading-none">
             {user.email}
           </span>
         </div>
-        <ChevronDown className="w-3 h-3 text-[var(--ink-tertiary)] hidden sm:block" />
+        <ChevronDown className="w-3 h-3 text-[var(--cream)]/70 hidden sm:block" />
       </button>
 
       {/* Dropdown Menu */}

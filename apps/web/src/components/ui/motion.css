@@ -1,0 +1,8 @@
+@keyframes word-up { from { transform: translateY(110%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes marquee-x { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.animate-word { animation: word-up .9s cubic-bezier(.2,.7,.2,1) both; }
+.flight-line { stroke-dasharray: 6 10; animation: dash-move 14s linear infinite; }
+@keyframes dash-move { to { stroke-dashoffset: -160; } }
+.barcode { background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px, currentColor 5px 6px, transparent 6px 9px, currentColor 9px 12px, transparent 12px 14px); }
+@media (prefers-reduced-motion: reduce) { .animate-word, .flight-line { animation: none !important; } }

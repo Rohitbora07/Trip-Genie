@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Hero } from "@/components/landing/hero";
 import { Benefits } from "@/components/landing/benefits";
 import { Destinations } from "@/components/landing/destinations";
+import { Footer } from "@/components/layout/footer";
 
 // Sample scenarios for the interactive landing page disruption teaser
 const LANDING_SCENARIOS = [
@@ -336,27 +337,7 @@ export default function HomePage() {
       </section>
 
       {/* 7. REFINED EDITORIAL FOOTER */}
-      <footer className="border-t border-[var(--border-default)] bg-[var(--canvas)] py-12 text-xs text-[var(--ink-secondary)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[var(--primary)] flex items-center justify-center text-white">
-              <Compass className="w-4 h-4 text-[#E0EFE6]" />
-            </div>
-            <div>
-              <span className="font-serif tracking-widest text-sm uppercase font-semibold text-[var(--ink-primary)] block">
-                Trip Genie
-              </span>
-              <span className="text-[10px] font-mono text-[var(--ink-tertiary)]">
-                Smarter travel planning
-              </span>
-            </div>
-          </div>
-
-          <p className="text-center sm:text-right text-[11px] text-[var(--ink-tertiary)]">
-            © {new Date().getFullYear()} Trip Genie. Engineered with Next.js, Express, Prisma, and our smart planner.
-          </p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
