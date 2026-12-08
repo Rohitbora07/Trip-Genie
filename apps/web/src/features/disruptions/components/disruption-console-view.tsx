@@ -2,15 +2,9 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Activity,
-  Radio,
-  ShieldCheck,
-  AlertCircle,
-} from "lucide-react";
+import { CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RescueHero } from "@/components/rescue/rescue-hero";
 import { SimulatorPanel, type DisruptionScenario } from "@/features/simulator/components/simulator-panel";
 import {
   RecoveryOptionsView,
@@ -130,12 +124,14 @@ export function DisruptionConsoleView({ tripId }: DisruptionConsoleViewProps) {
   const latestProposals: RecoveryOption[] = (disruptions[0]?.proposals || []).map((p) =>
     mapProposalToViewOption(p, currency)
   );
+  const hasApprovedLatest = latestProposals.some((p) => p.status === "APPROVED");
+  const stage: 1 | 2 | 3 = successToast || hasApprovedLatest ? 3 : latestProposals.length > 0 ? 2 : 1;
 
   const handleSimulate = async (scenario: DisruptionScenario) => {
     setIsSimulating(true);
     setErrorBanner(null);
     setSuccessToast(null);
-    setSimulationStep("1/3 Recording disruption event & queueing Finding your options...");
+    setSimulationStep("1/3 Recording what happened & starting your recovery plan...");
 
     try {
       const created = await api.disruptions.create(tripId, {
@@ -150,7 +146,7 @@ export function DisruptionConsoleView({ tripId }: DisruptionConsoleViewProps) {
         },
       });
 
-      setSimulationStep("2/3 Checking how this affects your plan & computing recovery diffs...");
+      setSimulationStep("2/3 Checking how this affects your plan & preparing options...");
 
       const jobId = created.generationJob?.id;
       if (jobId) {
@@ -167,7 +163,7 @@ export function DisruptionConsoleView({ tripId }: DisruptionConsoleViewProps) {
         }
       }
 
-      setSimulationStep("3/3 Loading generated proposals & audit ledger...");
+      setSimulationStep("3/3 Loading new plan options...");
       await loadWorkspace();
     } catch (err) {
       setErrorBanner(
@@ -209,30 +205,18 @@ export function DisruptionConsoleView({ tripId }: DisruptionConsoleViewProps) {
 
   return (
     <div className="space-y-8 pb-16">
-      {/* Top Navigation & Operational Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--border-default)]">
-        <Link
-          href={`/trips/${tripId}`}
-          className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-medium transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Return to Itinerary Workspace</span>
-        </Link>
-
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-default)] text-xs font-mono text-[var(--ink-secondary)] shadow-2xs">
-            <Radio className="w-3 h-3 text-[var(--accent)] animate-pulse" />
-            <span>{trip?.destination || "Travel-Ops Active"}</span>
-          </div>
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--status-confirmed-bg)] border border-[var(--status-confirmed-border)] text-xs font-mono font-semibold text-[var(--status-confirmed-text)] shadow-2xs">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Itinerary {currentVersionLabel}</span>
-          </div>
-        </div>
-      </div>
+      <RescueHero
+        tripId={tripId}
+        title={trip?.title}
+        destination={trip?.destination}
+        versionLabel={currentVersionLabel}
+        simulating={isSimulating}
+        progressText={simulationStep ?? undefined}
+        stage={stage}
+      />
 
       {errorBanner && (
-        <div className="p-4 rounded-xl bg-[var(--status-disrupted-bg)] border border-[var(--status-disrupted-border)] flex items-center gap-2.5 text-xs text-[var(--status-disrupted-text)]">
+        <div className="p-4 rounded-xl bg-[var(--status-cancelled-bg)] border border-[var(--status-cancelled-border)] flex items-center gap-2.5 text-xs text-[var(--status-cancelled-text)]">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorBanner}</span>
         </div>
@@ -251,31 +235,6 @@ export function DisruptionConsoleView({ tripId }: DisruptionConsoleViewProps) {
           </Link>
         </div>
       )}
-
-      {/* Headline Banner */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] shadow-xs space-y-3">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent)]">
-            <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse" />
-            <span>TRAVEL-OPS INCIDENT RECOVERY CONSOLE</span>
-          </div>
-          <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--ink-primary)]">
-            Trip Rescue Center
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--ink-secondary)] max-w-2xl leading-relaxed font-sans">
-            Flight delayed? Bad weather? Something closed? Tell us what happened to {trip?.title || "your trip"} and we’ll suggest new plans. Nothing changes until you approve.
-          </p>
-        </div>
-
-        {isSimulating && simulationStep && (
-          <div className="p-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border-default)] shadow-xs flex items-center gap-3">
-            <Activity className="w-4 h-4 text-[var(--accent)] animate-spin shrink-0" />
-            <span className="text-xs font-mono font-semibold text-[var(--ink-primary)]">
-              {simulationStep}
-            </span>
-          </div>
-        )}
-      </div>
 
       {/* Simulator / Custom Incident Reporter */}
       <SimulatorPanel

@@ -6,3 +6,16 @@
 @keyframes dash-move { to { stroke-dashoffset: -160; } }
 .barcode { background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px, currentColor 5px 6px, transparent 6px 9px, currentColor 9px 12px, transparent 12px 14px); }
 @media (prefers-reduced-motion: reduce) { .animate-word, .flight-line { animation: none !important; } }
+@keyframes flap { 0% { transform: rotateX(-90deg); opacity: 0; } 55% { transform: rotateX(18deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+.animate-flap { animation: flap .55s cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 0; }
+@media (prefers-reduced-motion: reduce) { .animate-flap { animation: none !important; } }
+@keyframes show-a { 0%,38% { opacity: 1; transform: none; } 48%,100% { opacity: 0; transform: translateY(-16px) scale(.97); } }
+@keyframes show-b { 0%,48% { opacity: 0; transform: translateY(16px) scale(.97); } 58%,92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.animate-show-a { animation: show-a 7s ease-in-out infinite; }
+.animate-show-b { animation: show-b 7s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-show-a, .animate-show-b { animation: none !important; } .animate-show-b { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+.animate-fade-in { animation: fade-in 1.1s ease both; }
+.animate-slide-bar { animation: slide-bar 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-fade-in, .animate-slide-bar { animation: none !important; } }

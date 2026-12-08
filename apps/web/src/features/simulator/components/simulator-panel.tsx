@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { CloudRain, Plane, Building2, Sparkles, Loader2, AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { CloudRain, Plane, Building2, Sparkles, Loader2, PenLine, ChevronDown } from "lucide-react";
+import { Photo } from "@/components/ui/photo";
+import { Reveal } from "@/components/ui/reveal";
 import type { DisruptionType } from "@/types/api";
 
 export type { DisruptionType };
@@ -25,223 +25,107 @@ interface SimulatorPanelProps {
   isSimulating?: boolean;
 }
 
-export function SimulatorPanel({
-  destination = "this destination",
-  totalDays = 3,
-  onSimulate,
-  isSimulating = false,
-}: SimulatorPanelProps) {
+const KINDS: { id: DisruptionType; label: string }[] = [
+  { id: "WEATHER_ALERT", label: "Bad weather" }, { id: "FLIGHT_DELAY", label: "Flight late" }, { id: "FLIGHT_CANCELLATION", label: "Flight cancelled" },
+  { id: "TRANSIT_STRIKE", label: "Road blocked" }, { id: "HOTEL_OVERBOOKING", label: "Hotel problem" }, { id: "ATTRACTION_CLOSURE", label: "Place closed" }, { id: "OTHER", label: "Something else" },
+];
+
+export function SimulatorPanel({ destination = "this destination", totalDays = 3, onSimulate, isSimulating = false }: SimulatorPanelProps) {
   const shortDest = destination.split(",")[0].trim() || "your destination";
   const midDay = Math.min(2, Math.max(1, totalDays));
 
-  const scenarios: DisruptionScenario[] = useMemo(
-    () => [
-      {
-        id: "WEATHER_ALERT",
-        title: `Heavy Weather Alert on Day ${midDay}`,
-        icon: <CloudRain className="w-5 h-5 text-[#B85D38]" />,
-        alertText: `Severe rainfall and visibility warning reported in ${shortDest}.`,
-        impactDescription: `Disrupts outdoor sightseeing on Day ${midDay} and proposes sheltered or rescheduled alternatives.`,
-        dayAffected: midDay,
-        delayMinutes: 120,
-      },
-      {
-        id: "FLIGHT_DELAY",
-        title: "Inbound Transit Delayed 3 Hours",
-        icon: <Plane className="w-5 h-5 text-[#B85D38]" />,
-        alertText: `Arrival transport into ${shortDest} delayed by 180 minutes.`,
-        impactDescription: "Pushes Day 1 check-in and downstream stops later while preserving priority bookings.",
-        dayAffected: 1,
-        delayMinutes: 180,
-      },
-      {
-        id: "ATTRACTION_CLOSURE",
-        title: `Key Landmark Closure on Day ${midDay}`,
-        icon: <Building2 className="w-5 h-5 text-[#B85D38]" />,
-        alertText: `Unexpected local closure reported around ${shortDest}.`,
-        impactDescription: "Replaces the affected stop with an alternative local experience fitting your budget.",
-        dayAffected: midDay,
-        delayMinutes: 90,
-      },
-    ],
-    [shortDest, midDay]
-  );
+  const tiles = useMemo(() => [
+    { scenario: { id: "WEATHER_ALERT" as DisruptionType, title: `Heavy rain on Day ${midDay}`, icon: <CloudRain className="w-6 h-6" />, alertText: `Severe rainfall and visibility warning reported in ${shortDest}.`, impactDescription: `Disrupts outdoor sightseeing on Day ${midDay} and proposes sheltered or rescheduled alternatives.`, dayAffected: midDay, delayMinutes: 120 },
+      label: "It’s pouring", blurb: "We’ll move outdoor stops or add indoor ones.", img: "/images/rescue/rain.jpg", variant: "lagoon" as const },
+    { scenario: { id: "FLIGHT_DELAY" as DisruptionType, title: "Arriving 3 hours late", icon: <Plane className="w-6 h-6" />, alertText: `Arrival transport into ${shortDest} delayed by 180 minutes.`, impactDescription: "Pushes Day 1 check-in and downstream stops later while preserving priority bookings.", dayAffected: 1, delayMinutes: 180 },
+      label: "Running late", blurb: "We’ll shift your day so nothing gets missed.", img: "/images/rescue/delay.jpg", variant: "dusk" as const },
+    { scenario: { id: "ATTRACTION_CLOSURE" as DisruptionType, title: `Place closed on Day ${midDay}`, icon: <Building2 className="w-6 h-6" />, alertText: `Unexpected local closure reported around ${shortDest}.`, impactDescription: "Replaces the affected stop with an alternative local experience fitting your budget.", dayAffected: midDay, delayMinutes: 90 },
+      label: "It’s closed", blurb: "We’ll swap it for something just as good.", img: "/images/rescue/closed.jpg", variant: "desert" as const },
+  ], [shortDest, midDay]);
 
-  const [activeScenarioId, setActiveScenarioId] = useState<string>("WEATHER_ALERT");
-  const [customType, setCustomType] = useState<DisruptionType>("TRANSIT_STRIKE");
-  const [customDay, setCustomDay] = useState<number>(1);
-  const [customDelay, setCustomDelay] = useState<number>(120);
-  const [customDescription, setCustomDescription] = useState<string>("");
+  const [active, setActive] = useState("");
+  const [showCustom, setShowCustom] = useState(false);
+  const [kind, setKind] = useState<DisruptionType>("TRANSIT_STRIKE");
+  const [day, setDay] = useState(1);
+  const [delay, setDelay] = useState(120);
+  const [text, setText] = useState("");
 
-  const handleTrigger = (scenario: DisruptionScenario) => {
-    setActiveScenarioId(scenario.id);
-    onSimulate(scenario);
-  };
-
-  const handleCustomSubmit = (e: React.FormEvent) => {
+  const submitCustom = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customDescription.trim() || isSimulating) return;
-    setActiveScenarioId("CUSTOM");
-    onSimulate({
-      id: customType,
-      title: `Custom ${customType.replace(/_/g, " ")} (Day ${customDay})`,
-      icon: <AlertTriangle className="w-5 h-5 text-[#B85D38]" />,
-      alertText: customDescription.trim(),
-      impactDescription: customDescription.trim(),
-      dayAffected: customDay,
-      delayMinutes: customDelay,
-    });
+    if (!text.trim() || isSimulating) return;
+    setActive("CUSTOM");
+    onSimulate({ id: kind, title: `${KINDS.find((k) => k.id === kind)?.label} (Day ${day})`, icon: <PenLine className="w-5 h-5" />, alertText: text.trim(), impactDescription: text.trim(), dayAffected: day, delayMinutes: delay });
   };
+
+  const field = "rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] px-4 py-3 text-sm outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15 transition-all";
 
   return (
-    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface)] p-6 sm:p-8 shadow-xs space-y-6">
-      {/* Incident Console Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-[var(--border-subtle)]">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent)] animate-pulse" />
-            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
-              Travel-Ops Incident Console
-            </h2>
-            <Badge variant="accent" size="sm">
-              SMART HELPER
-            </Badge>
-          </div>
-          <p className="text-xs text-[var(--ink-secondary)]">
-            Something went wrong on your trip to {shortDest}? Tell us what happened and we’ll suggest a few ways to fix your plan.
-          </p>
-        </div>
-      </div>
+    <section className="space-y-6">
+      <Reveal>
+        <p className="text-xs uppercase tracking-[0.25em] text-[var(--accent)]">Step 1</p>
+        <h2 className="font-serif text-3xl sm:text-4xl mt-1">What happened on your trip?</h2>
+        <p className="text-[var(--ink-secondary)] mt-2">Tap the closest match. You can add details below if it’s something else.</p>
+      </Reveal>
 
-      {/* 3 Destination-Aware Scenario Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {scenarios.map((scenario) => {
-          const isSelected = activeScenarioId === scenario.id;
-
+      <div className="grid md:grid-cols-3 gap-5">
+        {tiles.map((t, i) => {
+          const selected = active === t.scenario.id, busy = isSimulating && selected;
           return (
-            <div
-              key={scenario.id}
-              className={`p-5 rounded-xl border transition-all duration-200 flex flex-col justify-between space-y-4 ${
-                isSelected
-                  ? "bg-[var(--surface-muted)] border-[var(--primary)] shadow-sm ring-1 ring-[var(--primary)]/20"
-                  : "bg-[var(--surface)] border-[var(--border-default)] hover:border-[var(--border-strong)]"
-              }`}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--border-default)] flex items-center justify-center shadow-2xs">
-                    {scenario.icon}
-                  </div>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--status-shifted-bg)] text-[var(--status-shifted-text)] border border-[var(--status-shifted-border)]">
-                    Day {scenario.dayAffected}
+            <Reveal key={t.scenario.id} delay={i * 110}>
+              <button type="button" disabled={isSimulating} onClick={() => { setActive(t.scenario.id); onSimulate(t.scenario); }}
+                className={`group relative w-full h-80 rounded-3xl overflow-hidden text-left text-[var(--cream)] shadow-lg transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl disabled:cursor-wait ${selected ? "ring-4 ring-[var(--gold)]" : ""}`}>
+                <div className="absolute inset-0 transition-transform duration-[1200ms] group-hover:scale-110"><Photo src={t.img} variant={t.variant} seed={i + 2} /></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#12261D] via-[#12261D]/50 to-[#12261D]/10" />
+                <span className="absolute top-5 left-5 w-12 h-12 rounded-2xl glass grid place-items-center text-[var(--gold)] transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110">{t.scenario.icon}</span>
+                <span className="absolute top-5 right-5 glass rounded-full px-3 py-1 text-xs">Day {t.scenario.dayAffected}</span>
+                <div className="absolute bottom-0 p-6 w-full">
+                  <h3 className="font-serif text-2xl">{t.label}</h3>
+                  <p className="text-sm text-[var(--cream)]/75 mt-1">{t.blurb}</p>
+                  <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-white transition-all group-hover:gap-3">
+                    {busy ? <><Loader2 className="w-4 h-4 animate-spin" />Finding fixes…</> : <><Sparkles className="w-4 h-4" />Find me a fix</>}
                   </span>
                 </div>
-
-                <div className="space-y-1">
-                  <h3 className="font-semibold text-sm text-[var(--ink-primary)]">
-                    {scenario.title}
-                  </h3>
-                  <p className="text-xs text-[var(--status-cancelled-text)] font-medium">
-                    {scenario.alertText}
-                  </p>
-                  <p className="text-[11px] text-[var(--ink-secondary)] leading-relaxed pt-1">
-                    {scenario.impactDescription}
-                  </p>
-                </div>
-              </div>
-
-              <Button
-                type="button"
-                variant={isSelected ? "primary" : "secondary"}
-                size="sm"
-                className="w-full gap-2 text-xs"
-                disabled={isSimulating}
-                onClick={() => handleTrigger(scenario)}
-              >
-                {isSimulating && isSelected ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Running AI Recovery...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-3.5 h-3.5 text-[#B85D38]" />
-                    <span>Run AI Recovery</span>
-                  </>
-                )}
-              </Button>
-            </div>
+              </button>
+            </Reveal>
           );
         })}
       </div>
 
-      {/* Custom Real Disruption Form */}
-      <form
-        onSubmit={handleCustomSubmit}
-        className="p-4 sm:p-5 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border-default)] space-y-3"
-      >
-        <p className="text-[11px] font-mono uppercase tracking-wider font-semibold text-[var(--ink-secondary)]">
-          Report Custom Real Disruption
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <select
-            value={customType}
-            onChange={(e) => setCustomType(e.target.value as DisruptionType)}
-            className="sm:col-span-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink-primary)]"
-          >
-            <option value="WEATHER_ALERT">Weather Alert</option>
-            <option value="FLIGHT_DELAY">Flight Delay</option>
-            <option value="FLIGHT_CANCELLATION">Flight Cancellation</option>
-            <option value="TRANSIT_STRIKE">Road / Transit Block</option>
-            <option value="HOTEL_OVERBOOKING">Hotel Issue</option>
-            <option value="ATTRACTION_CLOSURE">Attraction Closure</option>
-            <option value="OTHER">Other</option>
-          </select>
-
-          <select
-            value={customDay}
-            onChange={(e) => setCustomDay(Number(e.target.value))}
-            className="sm:col-span-2 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink-primary)]"
-          >
-            {Array.from({ length: Math.max(1, totalDays) }, (_, i) => i + 1).map((d) => (
-              <option key={d} value={d}>
-                Day {d}
-              </option>
-            ))}
-          </select>
-
-          <input
-            type="number"
-            min={15}
-            max={720}
-            step={15}
-            value={customDelay}
-            onChange={(e) => setCustomDelay(Number(e.target.value) || 60)}
-            placeholder="Delay mins"
-            className="sm:col-span-2 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink-primary)]"
-          />
-
-          <input
-            type="text"
-            value={customDescription}
-            onChange={(e) => setCustomDescription(e.target.value)}
-            placeholder={`Describe what went wrong in ${shortDest} (e.g., Landslide closed road for 3 hours)...`}
-            className="sm:col-span-5 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink-primary)]"
-          />
+      <Reveal>
+        <button type="button" onClick={() => setShowCustom((s) => !s)} className="group inline-flex items-center gap-2 text-sm font-medium text-[var(--primary)] hover:text-[var(--accent)] transition-colors">
+          <PenLine className="w-4 h-4" />Something else happened?<ChevronDown className={`w-4 h-4 transition-transform duration-500 ${showCustom ? "rotate-180" : ""}`} />
+        </button>
+        <div className={`grid transition-all duration-700 ease-out ${showCustom ? "grid-rows-[1fr] opacity-100 mt-4" : "grid-rows-[0fr] opacity-0"}`}>
+          <form onSubmit={submitCustom} className="overflow-hidden">
+            <div className="rounded-3xl bg-[var(--surface-card)] border border-[var(--border-default)] p-6 sm:p-8 shadow-md space-y-5">
+              <div>
+                <p className="text-sm font-medium mb-2">What kind of problem?</p>
+                <div className="flex flex-wrap gap-2">
+                  {KINDS.map((k) => (
+                    <button key={k.id} type="button" onClick={() => setKind(k.id)} className={`rounded-full px-4 py-2 text-sm border transition-all duration-300 ${kind === k.id ? "bg-[var(--primary)] text-[var(--cream)] border-[var(--primary)] scale-105 shadow" : "border-[var(--border-default)] hover:border-[var(--primary)]"}`}>{k.label}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <label className="space-y-1.5 text-sm font-medium">Which day?
+                  <select value={day} onChange={(e) => setDay(Number(e.target.value))} className={`${field} w-full font-normal`}>
+                    {Array.from({ length: Math.max(1, totalDays) }, (_, n) => n + 1).map((d) => <option key={d} value={d}>Day {d}</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1.5 text-sm font-medium">How long is the delay? (minutes)
+                  <input type="number" min={15} max={720} step={15} value={delay} onChange={(e) => setDelay(Number(e.target.value) || 60)} className={`${field} w-full font-normal`} />
+                </label>
+              </div>
+              <label className="block space-y-1.5 text-sm font-medium">Tell us in your own words
+                <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={`e.g. A landslide closed the road near ${shortDest} for 3 hours`} className={`${field} w-full font-normal resize-none`} />
+              </label>
+              <button type="submit" disabled={!text.trim() || isSimulating} className="btn-sheen inline-flex items-center gap-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] px-6 py-3 text-sm font-medium text-white disabled:opacity-40 transition-all active:scale-95">
+                {isSimulating && active === "CUSTOM" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}Find me a fix
+              </button>
+            </div>
+          </form>
         </div>
-        <div className="flex justify-end">
-          <Button
-            type="submit"
-            variant="outline"
-            size="sm"
-            disabled={!customDescription.trim() || isSimulating}
-            className="gap-1.5 text-xs"
-          >
-            <AlertTriangle className="w-3.5 h-3.5 text-[#B85D38]" />
-            <span>Submit Custom Incident</span>
-          </Button>
-        </div>
-      </form>
-    </div>
+      </Reveal>
+    </section>
   );
 }

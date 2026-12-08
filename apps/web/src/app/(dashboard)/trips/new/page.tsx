@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Compass,
   Calendar,
   Users,
   MapPin,
@@ -26,6 +25,7 @@ import {
   formatPlaceDetails,
   getCurrencySymbol,
 } from "@/lib/utils";
+import { NewTripHero, DestinationTeaser, GeneratingOverlay } from "@/components/trips/new-trip-magic";
 import type { Place, TripPreferences } from "@/types/api";
 
 const CURRENCY_OPTIONS = [
@@ -265,36 +265,20 @@ export default function NewTripPage() {
     }
   };
 
+  const activeDestination = (destination || destinationSearch).trim();
+  const progress = Math.min(
+    100,
+    (activeDestination ? 30 : 0) +
+      (startDate && endDate ? 30 : 0) +
+      (budget ? 15 : 0) +
+      (title.trim() ? 15 : 0) +
+      (origin.trim() || description.trim() ? 10 : 0)
+  );
+
   return (
     <div className="space-y-8 pb-16">
-      {/* 1. Top Back Navigation & Breadcrumb */}
-      <div className="flex items-center justify-between border-b border-[var(--border-default)] pb-4">
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-all shadow-2xs"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to my trips</span>
-        </Link>
-
-        <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--ink-tertiary)] hidden sm:inline">
-          Trips / Plan New Journey
-        </span>
-      </div>
-
-      {/* 2. Editorial Page Header */}
-      <div className="space-y-2.5 max-w-3xl">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--surface-muted)] text-[var(--primary)] border border-[var(--border-default)] text-[11px] font-semibold tracking-wide uppercase font-mono">
-          <Compass className="w-3.5 h-3.5 text-[var(--accent)]" />
-          <span>New Expedition Brief</span>
-        </div>
-        <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--ink-primary)]">
-          Plan a New Journey
-        </h1>
-        <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
-          Set your destination, dates, currency, and travel rhythm. Trip Genie uses these constraints to craft bespoke itineraries and automatically resolve disruptions.
-        </p>
-      </div>
+      <NewTripHero destination={activeDestination} progress={progress} />
+      {isLoading && <GeneratingOverlay destination={activeDestination} />}
 
       {/* 3. Main Spacious Two-Column Layout */}
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -312,7 +296,7 @@ export default function NewTripPage() {
           )}
 
           {/* Section 1: Destination & Identity */}
-          <section className="p-6 sm:p-8 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] shadow-xs space-y-6">
+          <section className="animate-fade-up delay-1 p-6 sm:p-9 rounded-3xl bg-[var(--surface-card)] hover:shadow-xl transition-shadow duration-500 border border-[var(--border-default)] shadow-xs space-y-6">
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
               <div>
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--accent)]">
@@ -447,6 +431,15 @@ export default function NewTripPage() {
                 />
               </div>
 
+              <DestinationTeaser
+                name={activeDestination}
+                onPick={(n) => {
+                  setDestination("");
+                  setSelectedPlaceMeta(null);
+                  setDestinationSearch(n);
+                }}
+              />
+
               {/* Optional Trip Description / Vision */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
@@ -464,7 +457,7 @@ export default function NewTripPage() {
           </section>
 
           {/* Section 2: Schedule, Travelers & Budget */}
-          <section className="p-6 sm:p-8 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] shadow-xs space-y-6">
+          <section className="animate-fade-up delay-2 p-6 sm:p-9 rounded-3xl bg-[var(--surface-card)] hover:shadow-xl transition-shadow duration-500 border border-[var(--border-default)] shadow-xs space-y-6">
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
               <div>
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--accent)]">
@@ -577,7 +570,7 @@ export default function NewTripPage() {
           </section>
 
           {/* Section 3: Travel Rhythm, Dietary & Accessibility */}
-          <section className="p-6 sm:p-8 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] shadow-xs space-y-6">
+          <section className="animate-fade-up delay-3 p-6 sm:p-9 rounded-3xl bg-[var(--surface-card)] hover:shadow-xl transition-shadow duration-500 border border-[var(--border-default)] shadow-xs space-y-6">
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
               <div>
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--accent)]">

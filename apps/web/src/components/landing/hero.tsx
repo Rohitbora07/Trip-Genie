@@ -10,7 +10,7 @@ export function Hero() {
       <Photo src={IMAGES.hero} variant="dusk" seed={1} kenburns />
       <div className="absolute inset-0 bg-gradient-to-b from-[#12261D]/70 via-transparent to-[#12261D]" />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-10 lg:pt-28">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-10 lg:pt-36">
         <div className="grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7">
             <p className="animate-fade-up inline-flex items-center gap-2 text-xs tracking-[0.25em] uppercase text-[var(--gold)]">

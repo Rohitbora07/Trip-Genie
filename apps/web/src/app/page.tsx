@@ -3,8 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import {
-  Compass,
-  ArrowRight,
   ShieldCheck,
   CloudRain,
   Plane,
@@ -22,6 +20,7 @@ import { Hero } from "@/components/landing/hero";
 import { Benefits } from "@/components/landing/benefits";
 import { Destinations } from "@/components/landing/destinations";
 import { Footer } from "@/components/layout/footer";
+import { Navbar } from "@/components/layout/navbar";
 
 // Sample scenarios for the interactive landing page disruption teaser
 const LANDING_SCENARIOS = [
@@ -120,54 +119,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--canvas)] text-[var(--ink-primary)] selection:bg-[#E2ECE5] selection:text-[#17382B]">
-      
-
-      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-default)] bg-[var(--canvas)]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          {/* Logo & Brand Wordmark */}
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[var(--primary)] flex items-center justify-center text-white shadow-xs">
-              <Compass className="w-5 h-5 text-[#E0EFE6]" />
-            </div>
-            <div>
-              <span className="font-serif tracking-widest text-lg uppercase font-semibold text-[var(--ink-primary)] block leading-none">
-                Trip Genie
-              </span>
-              <span className="text-[10px] tracking-widest uppercase font-mono text-[var(--ink-tertiary)] block mt-0.5">
-                Smarter travel planning
-              </span>
-            </div>
-          </div>
-
-          {/* Navigation Links */}
-          <nav className="hidden md:flex items-center gap-8 text-xs font-medium text-[var(--ink-secondary)]">
-            <a href="#how-it-works" className="hover:text-[var(--primary)] transition-colors">
-              How it works
-            </a>
-            <a href="#features" className="hover:text-[var(--primary)] transition-colors">
-              Features
-            </a>
-            <a href="#trips" className="hover:text-[var(--primary)] transition-colors">
-              Destinations
-            </a>
-          </nav>
-
-          {/* Action CTAs */}
-          <div className="flex items-center gap-3">
-            <Link href="/login">
-              <Button variant="ghost" size="sm">
-                Sign In
-              </Button>
-            </Link>
-            <Link href="/dashboard">
-              <Button variant="primary" size="sm" className="gap-2 shadow-xs">
-                <span>Get started</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       <Hero />
 
