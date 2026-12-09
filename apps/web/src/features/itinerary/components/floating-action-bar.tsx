@@ -32,7 +32,7 @@ export function FloatingActionBar({
 
   return (
     <>
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 animate-in slide-in-from-bottom-6 duration-300">
+      <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-40 animate-in slide-in-from-bottom-6 duration-300">
         <div className="px-4 py-2.5 rounded-full bg-[#121E18]/95 text-white backdrop-blur-md border border-[#244637] shadow-2xl flex items-center gap-2 select-none">
           {/* Generate with AI */}
           <button

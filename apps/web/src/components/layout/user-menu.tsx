@@ -1,147 +1,163 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  User as UserIcon,
-  LogOut,
+  Activity,
   Bookmark,
-  Compass,
   ChevronDown,
+  Compass,
+  LogOut,
+  ShieldAlert,
   ShieldCheck,
-  LogIn,
-  Cpu,
+  User as UserIcon,
 } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
-import { Button } from "@/components/ui/button";
 
-export function UserMenu() {
+const ITEMS = [
+  { label: "My trips", hint: "Everything you’ve planned", href: "/dashboard", Icon: Compass },
+  { label: "Saved places", hint: "Your wishlist", href: "/saved-places", Icon: Bookmark },
+  { label: "Activity", hint: "Plans we’ve prepared", href: "/activity", Icon: Activity },
+  { label: "My profile", hint: "Passport, stamps and badges", href: "/profile", Icon: UserIcon },
+];
+
+export function UserMenu({ tone = "light" }: { tone?: "light" | "dark" }) {
   const { user, isLoading, logout } = useAuth();
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    const down = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+    };
   }, []);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center gap-2 px-2 py-1 rounded-full bg-white/10 animate-pulse">
-        <div className="w-8 h-8 rounded-full bg-white/20" />
-        <div className="hidden sm:block w-20 h-3 rounded bg-white/20" />
-      </div>
-    );
+    return <div className="w-10 h-10 rounded-full bg-[var(--surface-muted)] animate-pulse" />;
   }
-
   if (!user) {
     return (
-      <Link href="/login">
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 text-xs rounded-full border-white/25 bg-white/10 text-[var(--cream)] hover:bg-white/20 hover:text-white hover:border-white/40"
-        >
-          <LogIn className="w-3.5 h-3.5" />
-          <span>Sign In</span>
-        </Button>
+      <Link href="/login" className="text-sm font-medium px-3 py-2">
+        Sign in
       </Link>
     );
   }
 
-  const initial = user.name ? user.name.charAt(0).toUpperCase() : user.email.charAt(0).toUpperCase();
+  const first = (user.name || user.email.split("@")[0]).split(" ")[0];
+  const initial = first.charAt(0).toUpperCase();
+  const dark = tone === "dark";
+  const verifyHref = `/verify-email${
+    user.email ? `?email=${encodeURIComponent(user.email)}` : ""
+  }`;
 
   return (
-    <div className="relative" ref={dropdownRef}>
-      {/* Trigger Button */}
+    <div className="relative" ref={ref}>
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2.5 p-1 sm:px-2.5 sm:py-1 rounded-full border border-white/15 hover:border-white/30 bg-white/10 hover:bg-white/15 text-[var(--cream)] transition-all select-none"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((o) => !o)}
+        className={`flex items-center gap-2 rounded-full border p-1 lg:pr-3 transition-all active:scale-95 ${
+          dark
+            ? "border-white/25 hover:bg-white/10 text-[var(--cream)]"
+            : "border-[var(--border-default)] hover:bg-[var(--surface-muted)] text-[var(--ink-primary)]"
+        }`}
       >
-        <div className="w-7 h-7 rounded-full bg-[var(--gold)] text-[#12261D] flex items-center justify-center text-xs font-serif font-bold shadow-2xs">
-          {initial}
-        </div>
-        <div className="hidden sm:flex flex-col text-left">
-          <span className="text-xs font-semibold text-[var(--cream)] line-clamp-1">
-            {user.name || user.email.split("@")[0]}
+        {user.avatarUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={user.avatarUrl}
+            alt=""
+            className="w-10 h-10 rounded-full object-cover ring-2 ring-[var(--gold)]"
+          />
+        ) : (
+          <span className="w-10 h-10 rounded-full bg-[var(--gold)] text-[#12261D] font-serif text-lg grid place-items-center ring-2 ring-[var(--gold)]/40">
+            {initial}
           </span>
-          <span className="text-[10px] text-[var(--cream)]/65 font-mono leading-none">
-            {user.email}
-          </span>
-        </div>
-        <ChevronDown className="w-3 h-3 text-[var(--cream)]/70 hidden sm:block" />
+        )}
+        <span className="hidden lg:block text-sm font-medium max-w-[7rem] truncate">{first}</span>
+        <ChevronDown
+          className={`hidden lg:block w-4 h-4 opacity-60 transition-transform duration-300 ${
+            open ? "rotate-180" : ""
+          }`}
+        />
       </button>
 
-      {/* Dropdown Menu */}
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-56 rounded-xl bg-[var(--surface)] border border-[var(--border-default)] shadow-xl z-50 py-1.5 animate-in fade-in-50 zoom-in-95 duration-100">
-          {/* User Header */}
-          <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] space-y-0.5">
-            <p className="text-xs font-semibold text-[var(--ink-primary)]">{user.name || "Traveler"}</p>
-            <p className="text-[11px] text-[var(--ink-tertiary)] font-mono truncate">{user.email}</p>
-            <div className="flex items-center gap-1.5 pt-1 text-[10px] text-[var(--primary)] font-medium">
-              <ShieldCheck className="w-3 h-3" />
-              <span>JWT Session Active</span>
+      {open && (
+        <div
+          role="menu"
+          className="animate-pop absolute right-0 mt-3 w-[min(19rem,calc(100vw-2rem))] origin-top-right rounded-3xl bg-[var(--surface-card)] border border-[var(--border-default)] shadow-2xl p-2 z-50 text-[var(--ink-primary)]"
+        >
+          <div className="rounded-2xl bg-[var(--night)] text-[var(--cream)] p-4 flex items-center gap-3 grain relative overflow-hidden">
+            <span className="w-12 h-12 rounded-full bg-[var(--gold)] text-[#12261D] font-serif text-xl grid place-items-center shrink-0">
+              {initial}
+            </span>
+            <div className="min-w-0 relative">
+              <p className="font-serif text-xl leading-tight truncate">
+                {user.name || "Traveller"}
+              </p>
+              <p className="text-xs text-[var(--cream)]/70 truncate">{user.email}</p>
             </div>
           </div>
-
-          {/* Links */}
+          <div className="px-4 pt-3 pb-1">
+            {user.isEmailVerified ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--status-confirmed-text)]">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Email verified
+              </span>
+            ) : (
+              <Link
+                href={verifyHref}
+                onClick={() => setOpen(false)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--status-shifted-text)]"
+              >
+                <ShieldAlert className="w-3.5 h-3.5" />
+                Verify your email
+              </Link>
+            )}
+          </div>
           <div className="py-1">
-            <Link
-              href="/dashboard"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] transition-colors"
-            >
-              <Compass className="w-3.5 h-3.5 text-[var(--primary)]" />
-              <span>My Trips</span>
-            </Link>
-            <Link
-              href="/saved-places"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] transition-colors"
-            >
-              <Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>Saved Places</span>
-            </Link>
-            <Link
-              href="/activity"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] transition-colors"
-            >
-              <Cpu className="w-3.5 h-3.5 text-[var(--primary)]" />
-              <span>AI Jobs Monitor</span>
-            </Link>
-            <Link
-              href="/profile"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] transition-colors"
-            >
-              <UserIcon className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
-              <span>Profile &amp; Account</span>
-            </Link>
+            {ITEMS.map(({ label, hint, href, Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="group flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-[var(--surface-muted)] transition-colors"
+              >
+                <span className="w-9 h-9 rounded-lg bg-[var(--primary-faint)] text-[var(--primary)] grid place-items-center transition-transform group-hover:scale-110 group-hover:rotate-6">
+                  <Icon className="w-4 h-4" />
+                </span>
+                <span>
+                  <span className="block text-sm font-medium">{label}</span>
+                  <span className="block text-xs text-[var(--ink-tertiary)]">{hint}</span>
+                </span>
+              </Link>
+            ))}
           </div>
-
-          {/* Sign Out */}
-          <div className="pt-1 border-t border-[var(--border-subtle)]">
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false);
-                logout();
-              }}
-              className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-[var(--status-cancelled-text)] hover:bg-[var(--status-cancelled-bg)] transition-colors text-left"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              void logout();
+            }}
+            className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 mt-1 border-t border-[var(--border-default)] text-[var(--status-cancelled-text)] hover:bg-[var(--status-cancelled-bg)] transition-colors"
+          >
+            <span className="w-9 h-9 rounded-lg grid place-items-center">
+              <LogOut className="w-4 h-4" />
+            </span>
+            <span className="text-sm font-medium">Sign out</span>
+          </button>
         </div>
       )}
     </div>

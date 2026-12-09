@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Plus } from "lucide-react";
 import type { ItineraryDay } from "@/types/api";
 
@@ -11,89 +11,86 @@ interface DaySelectorProps {
   onAddDay?: () => void;
 }
 
-export function DaySelector({
-  days,
-  selectedDayId,
-  onSelectDay,
-  onAddDay,
-}: DaySelectorProps) {
+export function DaySelector({ days, selectedDayId, onSelectDay, onAddDay }: DaySelectorProps) {
+  const active = useRef<HTMLButtonElement>(null);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    active.current?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [selectedDayId]);
+
   return (
-    <div className="w-full border-b border-[var(--border-default)] bg-[var(--surface-muted)]/50 backdrop-blur-xs py-3 px-3 sm:px-4 overflow-x-auto scrollbar-none">
-      <div className="flex items-center gap-3 min-w-max">
+    <div className="border-b border-[var(--border-default)] bg-[var(--surface-muted)]/60 py-5 px-4 sm:px-6 overflow-x-auto [scrollbar-width:none]">
+      <div className="flex items-stretch gap-3 min-w-max">
         {days.map((day) => {
-          const isSelected = day.id === selectedDayId;
-          const activityCount = day.activities?.length || 0;
-
-          let dateFormatted = "";
-          if (day.date) {
-            try {
-              const d = new Date(day.date);
-              dateFormatted = d.toLocaleDateString("en-US", {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-              });
-            } catch {
-              dateFormatted = "";
-            }
-          }
-
+          const on = day.id === selectedDayId;
+          const count = day.activities?.length || 0;
+          const parsedDate = day.date ? new Date(day.date) : null;
+          const date =
+            parsedDate && !Number.isNaN(parsedDate.getTime())
+              ? parsedDate.toLocaleDateString("en-IN", {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                })
+              : "";
           return (
             <button
               key={day.id}
+              ref={on ? active : undefined}
               type="button"
               onClick={() => onSelectDay(day.id)}
-              className={`group relative text-left px-4 py-3 rounded-xl border transition-all duration-150 select-none ${
-                isSelected
-                  ? "bg-[var(--surface)] border-[var(--primary)] shadow-sm ring-1 ring-[var(--primary)]/20"
-                  : "bg-[var(--surface)]/70 border-[var(--border-default)] hover:bg-[var(--surface)] hover:border-[var(--border-strong)]"
+              className={`group shrink-0 w-36 text-left rounded-2xl border px-4 py-3.5 transition-all duration-500 ${
+                on
+                  ? "bg-[var(--night)] text-[var(--cream)] border-[var(--gold)] shadow-xl -translate-y-1.5 scale-105"
+                  : "bg-[var(--surface-card)] border-[var(--border-default)] hover:border-[var(--primary)] hover:-translate-y-1 hover:shadow-md"
               }`}
             >
-              {/* Day Number & Real Date */}
-              <div className="flex items-center justify-between gap-3 mb-1.5">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`text-[10px] uppercase font-mono font-bold tracking-wider px-2 py-0.5 rounded-sm ${
-                      isSelected
-                        ? "bg-[var(--primary)] text-white"
-                        : "bg-[var(--surface-muted)] text-[var(--ink-secondary)] border border-[var(--border-subtle)]"
-                    }`}
-                  >
-                    DAY {day.dayNumber.toString().padStart(2, "0")}
-                  </span>
-                  {dateFormatted && (
-                    <span className="text-xs text-[var(--ink-tertiary)] font-mono">
-                      {dateFormatted}
-                    </span>
-                  )}
-                </div>
-
-                <span className="text-[10px] text-[var(--ink-tertiary)] font-mono shrink-0">
-                  {activityCount} {activityCount === 1 ? "stop" : "stops"}
-                </span>
-              </div>
-
-              {/* Day Title */}
               <p
-                className={`text-xs font-semibold max-w-[200px] truncate ${
-                  isSelected ? "text-[var(--primary)]" : "text-[var(--ink-primary)]"
+                className={`text-[10px] uppercase tracking-[0.25em] ${
+                  on ? "text-[var(--gold)]" : "text-[var(--ink-tertiary)]"
                 }`}
               >
-                {day.title || `Day ${day.dayNumber} Schedule`}
+                Day
+              </p>
+              <p
+                className={`font-serif text-4xl leading-none mt-0.5 ${
+                  on ? "text-[var(--gold)]" : "text-[var(--primary)]"
+                }`}
+              >
+                {String(day.dayNumber).padStart(2, "0")}
+              </p>
+              <p
+                className={`text-xs mt-2 ${
+                  on ? "text-[var(--cream)]/80" : "text-[var(--ink-secondary)]"
+                }`}
+              >
+                {date || `${count} ${count === 1 ? "stop" : "stops"}`}
+              </p>
+              <p
+                className={`text-[11px] truncate ${
+                  on ? "text-[var(--cream)]/60" : "text-[var(--ink-tertiary)]"
+                }`}
+              >
+                {date ? `${count} ${count === 1 ? "stop" : "stops"}` : day.title || ""}
               </p>
             </button>
           );
         })}
-
-        {/* Add Day Button */}
         {onAddDay && (
           <button
             type="button"
             onClick={onAddDay}
-            className="flex items-center gap-1.5 px-4 py-3 rounded-xl border border-dashed border-[var(--border-default)] hover:border-[var(--border-strong)] bg-transparent hover:bg-[var(--surface-muted)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-all select-none self-stretch"
+            className="group shrink-0 w-28 rounded-2xl border-2 border-dashed border-[var(--border-strong)] text-[var(--ink-secondary)] grid place-items-center gap-1 hover:border-[var(--primary)] hover:text-[var(--primary)] hover:bg-[var(--surface-card)] transition-all"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Day</span>
+            <span className="grid place-items-center gap-1 text-xs font-medium">
+              <Plus className="w-5 h-5 transition-transform group-hover:rotate-90" />
+              Add day
+            </span>
           </button>
         )}
       </div>

@@ -2,23 +2,21 @@
 
 import React from "react";
 import {
-  ChevronUp,
-  ChevronDown,
-  Clock,
-  MapPin,
-  DollarSign,
-  Plane,
-  Utensils,
-  Landmark,
-  Hotel,
   Camera,
-  Train,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Hotel,
+  Landmark,
+  MapPin,
   Ticket,
+  Train,
   Trash2,
+  Trees,
+  Utensils,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { formatCurrencyAmount } from "@/lib/utils";
-import type { Activity, ActivityStatus } from "@/types/api";
+import type { Activity } from "@/types/api";
 
 interface ActivityCardProps {
   activity: Activity;
@@ -29,6 +27,39 @@ interface ActivityCardProps {
   onDelete?: () => void;
 }
 
+const CATS = [
+  {
+    re: /flight|airport|train|metro|station|bus|cab|transfer|taxi|ferry/,
+    label: "Travel",
+    Icon: Train,
+    color: "#4A6670",
+  },
+  {
+    re: /breakfast|lunch|dinner|food|cafe|café|thali|chai|restaurant|street|market|brunch/,
+    label: "Food",
+    Icon: Utensils,
+    color: "#B85D38",
+  },
+  {
+    re: /hotel|check-in|check in|haveli|resort|stay|homestay/,
+    label: "Stay",
+    Icon: Hotel,
+    color: "#6B5B6E",
+  },
+  {
+    re: /fort|palace|temple|mandir|ghat|museum|monument|tomb|mosque|church|gate|heritage|ruin/,
+    label: "Sights",
+    Icon: Landmark,
+    color: "#8A5A2B",
+  },
+  {
+    re: /lake|beach|trek|park|valley|falls|waterfall|hike|garden|sunset|sunrise|river|backwater/,
+    label: "Outdoors",
+    Icon: Trees,
+    color: "#2F6B4F",
+  },
+];
+
 export function ActivityCard({
   activity,
   isFirst,
@@ -37,134 +68,104 @@ export function ActivityCard({
   onMoveDown,
   onDelete,
 }: ActivityCardProps) {
-  // Format times in 24h format
-  const formatTime = (timeStr?: string | null) => {
-    if (!timeStr) return "";
-    try {
-      const d = new Date(timeStr);
-      return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
-    } catch {
-      return timeStr;
-    }
+  const time = (s?: string | null) => {
+    if (!s) return "";
+    const parsed = new Date(s);
+    if (Number.isNaN(parsed.getTime())) return "";
+    return parsed
+      .toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })
+      .replace(/\s+/g, "");
   };
-
-  const startFormatted = formatTime(activity.startTime);
-  const endFormatted = formatTime(activity.endTime);
-
-  // Determine category icon & color
-  const getCategoryIcon = () => {
-    const text = `${activity.title} ${activity.description || ""}`.toLowerCase();
-    if (text.includes("flight") || text.includes("airport") || text.includes("plane")) {
-      return <Plane className="w-4 h-4 text-[#17382B]" />;
-    }
-    if (text.includes("dinner") || text.includes("lunch") || text.includes("food") || text.includes("ramen") || text.includes("market") || text.includes("sushi")) {
-      return <Utensils className="w-4 h-4 text-[#B85D38]" />;
-    }
-    if (text.includes("hotel") || text.includes("check-in") || text.includes("stay")) {
-      return <Hotel className="w-4 h-4 text-[#2C4A3E]" />;
-    }
-    if (text.includes("train") || text.includes("shinkansen") || text.includes("metro") || text.includes("station")) {
-      return <Train className="w-4 h-4 text-[#4A5568]" />;
-    }
-    if (text.includes("temple") || text.includes("shrine") || text.includes("museum") || text.includes("art")) {
-      return <Landmark className="w-4 h-4 text-[#7B341E]" />;
-    }
-    return <Camera className="w-4 h-4 text-[#17382B]" />;
-  };
-
-  const statusConfig: Record<
-    ActivityStatus,
-    { label: string; variant: "confirmed" | "planned" | "cancelled" | "shifted" }
-  > = {
-    CONFIRMED: { label: "Confirmed", variant: "confirmed" },
-    PLANNED: { label: "Planned", variant: "planned" },
-    IN_PROGRESS: { label: "In Progress", variant: "shifted" },
-    COMPLETED: { label: "Completed", variant: "planned" },
-    CANCELLED: { label: "Cancelled", variant: "cancelled" },
-  };
-
-  const status = statusConfig[activity.status] || { label: activity.status, variant: "planned" };
-  const isCancelled = activity.status === "CANCELLED";
+  const text = `${activity.title} ${activity.description || ""}`.toLowerCase();
+  const cat =
+    CATS.find((c) => c.re.test(text)) ?? { label: "Experience", Icon: Camera, color: "#17382B" };
+  const cancelled = activity.status === "CANCELLED";
+  const confirmed = activity.status === "CONFIRMED";
+  const cost = Number(activity.estimatedCost) || 0;
+  const arrow =
+    "p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors";
 
   return (
-    <div className="relative flex items-start gap-4 sm:gap-6 group">
-      {/* LEFT: 24h Time Axis & Vertical Rail Node */}
-      <div className="flex flex-col items-center shrink-0 w-16 sm:w-20 pt-1">
+    <div className="animate-fade-up relative flex items-start gap-4 sm:gap-6 group">
+      <div className="flex flex-col items-center shrink-0 w-16 sm:w-20 pt-2">
         <span className="font-mono text-xs sm:text-sm font-semibold text-[var(--ink-primary)]">
-          {startFormatted || "—:—"}
+          {time(activity.startTime) || "—:—"}
         </span>
-        {endFormatted && (
+        {activity.endTime && (
           <span className="font-mono text-[10px] text-[var(--ink-tertiary)]">
-            {endFormatted}
+            {time(activity.endTime)}
           </span>
         )}
-
-        {/* Timeline connector circle */}
-        <div
-          className={`w-3.5 h-3.5 rounded-full border-2 mt-2 z-10 transition-colors ${
-            isCancelled
-              ? "bg-[var(--status-cancelled-bg)] border-[var(--status-cancelled-text)]"
-              : activity.status === "CONFIRMED"
-              ? "bg-[var(--primary)] border-white shadow-xs"
-              : "bg-[var(--surface)] border-[var(--border-strong)]"
-          }`}
+        <span
+          className="mt-2 z-10 w-4 h-4 rounded-full border-[3px] border-[var(--surface-card)] shadow transition-transform duration-300 group-hover:scale-150"
+          style={{ background: cancelled ? "#9B3B2E" : cat.color }}
         />
       </div>
 
-      {/* RIGHT: Layered Boarding-Pass Activity Card */}
       <div
-        className={`flex-1 rounded-2xl border transition-all duration-150 p-4 sm:p-5 relative overflow-hidden ${
-          isCancelled
-            ? "bg-[var(--surface-muted)]/50 border-[var(--status-cancelled-border)] opacity-75"
-            : "bg-[var(--surface)] border-[var(--border-default)] hover:border-[var(--border-strong)] shadow-xs hover:shadow-sm"
+        className={`flex-1 relative overflow-hidden rounded-2xl border bg-[var(--surface-card)] pl-5 pr-4 sm:pr-5 py-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+          cancelled ? "opacity-60 border-[var(--status-cancelled-border)]" : "border-[var(--border-default)] shadow-sm"
         }`}
       >
-        {/* Top bar: Category badge, status, cost & reorder controls */}
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[var(--surface-muted)] border border-[var(--border-default)] flex items-center justify-center shrink-0">
-              {getCategoryIcon()}
-            </div>
-            <Badge variant={status.variant} size="sm">
-              {status.label}
-            </Badge>
+        <span className="absolute left-0 inset-y-0 w-1.5" style={{ background: cat.color }} />
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="w-9 h-9 rounded-xl grid place-items-center shrink-0 text-white transition-transform duration-500 group-hover:rotate-12"
+              style={{ background: cat.color }}
+            >
+              <cat.Icon className="w-4 h-4" />
+            </span>
+            <span
+              className="text-[11px] uppercase tracking-[0.2em] font-medium"
+              style={{ color: cat.color }}
+            >
+              {cat.label}
+            </span>
+            {(confirmed || cancelled) && (
+              <span
+                className={`text-[10px] rounded-full px-2 py-0.5 border ${
+                  cancelled
+                    ? "bg-[var(--status-cancelled-bg)] text-[var(--status-cancelled-text)] border-[var(--status-cancelled-border)]"
+                    : "bg-[var(--status-confirmed-bg)] text-[var(--status-confirmed-text)] border-[var(--status-confirmed-border)]"
+                }`}
+              >
+                {cancelled ? "Cancelled" : "Confirmed"}
+              </span>
+            )}
             {activity.bookingReference && (
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-mono text-[var(--ink-secondary)] bg-[var(--surface-muted)] px-2 py-0.5 rounded-sm border border-[var(--border-subtle)]">
-                <Ticket className="w-3 h-3 text-[var(--ink-tertiary)]" />
-                <span>{activity.bookingReference}</span>
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-mono text-[var(--ink-secondary)]">
+                <Ticket className="w-3 h-3" />
+                {activity.bookingReference}
               </span>
             )}
           </div>
-
-          {/* Reordering Up/Down Micro-Buttons & Actions */}
-          <div className="flex items-center gap-1">
-            <div className="flex items-center border border-[var(--border-default)] rounded-lg overflow-hidden bg-[var(--surface-muted)]">
+          <div className="flex items-center gap-1 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+            <div className="flex border border-[var(--border-default)] rounded-lg overflow-hidden bg-[var(--surface-muted)]">
               <button
                 type="button"
                 onClick={onMoveUp}
                 disabled={isFirst}
                 title="Move earlier"
-                className="p-1 hover:bg-[var(--surface-hover)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                className={arrow}
               >
                 <ChevronUp className="w-3.5 h-3.5" />
               </button>
-              <div className="w-[1px] h-3.5 bg-[var(--border-default)]" />
               <button
                 type="button"
                 onClick={onMoveDown}
                 disabled={isLast}
                 title="Move later"
-                className="p-1 hover:bg-[var(--surface-hover)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                className={`${arrow} border-l border-[var(--border-default)]`}
               >
                 <ChevronDown className="w-3.5 h-3.5" />
               </button>
             </div>
-
             {onDelete && (
               <button
                 type="button"
                 onClick={onDelete}
-                title="Remove activity"
+                title="Remove"
                 className="p-1.5 rounded-lg text-[var(--ink-tertiary)] hover:text-[var(--status-cancelled-text)] hover:bg-[var(--status-cancelled-bg)] transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -173,57 +174,49 @@ export function ActivityCard({
           </div>
         </div>
 
-        {/* Card Body */}
-        <div className="pt-3 space-y-1.5">
-          <h4
-            className={`font-semibold text-base sm:text-lg text-[var(--ink-primary)] leading-snug ${
-              isCancelled ? "line-through text-[var(--ink-tertiary)]" : ""
-            }`}
-          >
-            {activity.title}
-          </h4>
-
-          {activity.description && (
-            <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
-              {activity.description}
-            </p>
-          )}
-
-          {/* Venue Location / Address */}
-          {activity.place && (
-            <div className="flex items-center gap-1.5 text-xs text-[var(--ink-secondary)] pt-1">
-              <MapPin className="w-3.5 h-3.5 text-[var(--primary)] shrink-0" />
-              <span className="font-medium text-[var(--ink-primary)]">{activity.place.name}</span>
-              {activity.place.address && (
-                <span className="text-[var(--ink-tertiary)] truncate max-w-xs hidden sm:inline">
-                  • {activity.place.address}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Card Footer: Duration & Cost */}
-        <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--ink-tertiary)] font-mono">
-          <div className="flex items-center gap-3">
-            {activity.durationMinutes && (
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                <span>{activity.durationMinutes}m duration</span>
+        <h4
+          className={`mt-3 font-serif text-xl sm:text-2xl leading-snug ${
+            cancelled ? "line-through text-[var(--ink-tertiary)]" : "text-[var(--ink-primary)]"
+          }`}
+        >
+          {activity.title}
+        </h4>
+        {activity.description && (
+          <p className="mt-1.5 text-sm text-[var(--ink-secondary)] leading-relaxed line-clamp-3">
+            {activity.description}
+          </p>
+        )}
+        {activity.place && (
+          <p className="mt-2.5 flex items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
+            <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: cat.color }} />
+            <span className="font-medium text-[var(--ink-primary)]">{activity.place.name}</span>
+            {activity.place.address && (
+              <span className="truncate hidden sm:inline text-[var(--ink-tertiary)]">
+                · {activity.place.address}
               </span>
             )}
-          </div>
-
-          {activity.estimatedCost && Number(activity.estimatedCost) > 0 ? (
-            <div className="flex items-center gap-1 font-semibold text-[var(--ink-primary)]">
-              <span>Cost:</span>
-              <span className="text-[var(--primary)]">
-                {formatCurrencyAmount(activity.estimatedCost, activity.currency)} {activity.currency}
-              </span>
-            </div>
-          ) : (
-            <span className="text-[11px] text-[var(--ink-tertiary)]">Free / Included</span>
-          )}
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+          {activity.durationMinutes ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-muted)] px-3 py-1 text-[var(--ink-secondary)]">
+              <Clock className="w-3 h-3" />
+              {activity.durationMinutes >= 60
+                ? `${Math.floor(activity.durationMinutes / 60)}h${
+                    activity.durationMinutes % 60 ? ` ${activity.durationMinutes % 60}m` : ""
+                  }`
+                : `${activity.durationMinutes}m`}
+            </span>
+          ) : null}
+          <span
+            className={`inline-flex items-center rounded-full px-3 py-1 font-medium ${
+              cost
+                ? "bg-[var(--primary-faint)] text-[var(--primary)]"
+                : "bg-[var(--surface-muted)] text-[var(--ink-tertiary)]"
+            }`}
+          >
+            {cost ? formatCurrencyAmount(cost, activity.currency) : "Free / included"}
+          </span>
         </div>
       </div>
     </div>

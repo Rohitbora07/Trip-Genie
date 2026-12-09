@@ -1,338 +1,440 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
+  AlertTriangle,
+  BedDouble,
   Bookmark,
-  MapPin,
-  Search,
-  Trash2,
-  Plus,
+  Coffee,
   Loader2,
-  Check,
-  Tag,
+  MapPin,
+  Pencil,
+  Plane,
+  Plus,
+  Search,
+  Star,
   StickyNote,
+  Trash2,
+  Trees,
+  Utensils,
+  X,
 } from "lucide-react";
-import { Navbar } from "@/components/layout/navbar";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { PageHero } from "@/components/layout/page-hero";
+import { Reveal } from "@/components/ui/reveal";
+import { Scenic, type ScenicVariant } from "@/components/ui/scenic";
 import { api, ApiError } from "@/lib/api";
 import { formatPlaceDetails } from "@/lib/utils";
 import type { Place, SavedPlaceItem } from "@/types/api";
 
-const COLLECTION_TAGS = ["ALL", "Must Visit", "Stays", "Dining", "Cafes", "Nature"];
+const TAGS = [
+  { id: "ALL", label: "All", Icon: Bookmark },
+  { id: "Must Visit", label: "Must visit", Icon: Star },
+  { id: "Stays", label: "Stays", Icon: BedDouble },
+  { id: "Dining", label: "Dining", Icon: Utensils },
+  { id: "Cafes", label: "Cafés", Icon: Coffee },
+  { id: "Nature", label: "Nature", Icon: Trees },
+];
+
+const TAG_LOOK: Record<string, { v: ScenicVariant; Icon: typeof Star }> = {
+  "Must Visit": { v: "dusk", Icon: Star },
+  Stays: { v: "lagoon", Icon: BedDouble },
+  Dining: { v: "desert", Icon: Utensils },
+  Cafes: { v: "desert", Icon: Coffee },
+  Nature: { v: "alpine", Icon: Trees },
+};
+
+const IDEAS = ["Amber Fort", "Baga Beach", "Hampi", "Varkala Cliff"];
+
+function ago(s: string) {
+  const parsed = new Date(s);
+  if (Number.isNaN(parsed.getTime())) return "recently";
+  const d = Math.floor((Date.now() - parsed.getTime()) / 86_400_000);
+  if (d < 1) return "today";
+  if (d === 1) return "yesterday";
+  if (d < 30) return `${d} days ago`;
+  return parsed.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
 
 export default function SavedPlacesPage() {
-  const [savedPlaces, setSavedPlaces] = useState<SavedPlaceItem[]>([]);
-  const [activeTag, setActiveTag] = useState<string>("ALL");
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // Add new place search
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<Place[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
+  const [saved, setSaved] = useState<SavedPlaceItem[]>([]);
+  const [tag, setTag] = useState("ALL");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<Place[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
-
-  // Inline note editing
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editNotes, setEditNotes] = useState("");
+  const [editId, setEditId] = useState<string | null>(null);
+  const [notes, setNotes] = useState("");
   const [editTag, setEditTag] = useState("Must Visit");
 
-  const loadSaved = async (tag?: string) => {
-    setIsLoading(true);
-    setErrorMsg(null);
+  const load = useCallback(async (t = tag) => {
+    setLoading(true);
+    setError(null);
     try {
-      const items = await api.places.getSavedFavorites(tag && tag !== "ALL" ? tag : undefined);
-      setSavedPlaces(items);
-    } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : "Failed to load saved places.");
+      setSaved(await api.places.getSavedFavorites(t !== "ALL" ? t : undefined));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "We couldn’t load your saved places.");
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
-  };
+  }, [tag]);
 
   useEffect(() => {
-    void loadSaved(activeTag);
-  }, [activeTag]);
+    void load(tag);
+  }, [load, tag]);
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-    setIsSearching(true);
+  const run = async (query: string) => {
+    if (!query.trim()) return;
+    setQ(query);
+    setSearching(true);
     try {
-      const res = await api.places.search(searchQuery.trim(), 6);
-      setSearchResults(res);
+      setResults(await api.places.search(query.trim(), 6));
     } catch {
-      setSearchResults([]);
+      setResults([]);
     } finally {
-      setIsSearching(false);
+      setSearching(false);
     }
   };
 
-  const handleSavePlace = async (place: Place) => {
-    setSavingId(place.id);
-    setErrorMsg(null);
+  const save = async (p: Place) => {
+    setSavingId(p.id);
+    setError(null);
     try {
       await api.places.saveToFavorites({
-        name: place.name,
-        address: place.address || formatPlaceDetails(place).regionLabel || undefined,
-        latitude: place.latitude !== null && place.latitude !== undefined ? Number(place.latitude) : undefined,
-        longitude: place.longitude !== null && place.longitude !== undefined ? Number(place.longitude) : undefined,
-        placeCategory: place.category || "OTHER",
-        provider: place.provider || "NOMINATIM",
-        providerPlaceId: place.providerPlaceId || place.id,
-        category: activeTag !== "ALL" ? activeTag : "Must Visit",
+        name: p.name,
+        address: p.address || formatPlaceDetails(p).regionLabel || undefined,
+        latitude: p.latitude != null ? Number(p.latitude) : undefined,
+        longitude: p.longitude != null ? Number(p.longitude) : undefined,
+        placeCategory: p.category || "OTHER",
+        provider: p.provider || "NOMINATIM",
+        providerPlaceId: p.providerPlaceId || p.id,
+        category: tag !== "ALL" ? tag : "Must Visit",
       });
-      setSearchResults((prev) => prev.filter((p) => p.id !== place.id));
-      await loadSaved(activeTag);
-    } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : "Could not save place.");
+      setResults((r) => (r ? r.filter((x) => x.id !== p.id) : r));
+      await load(tag);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "We couldn’t save that place.");
     } finally {
       setSavingId(null);
     }
   };
 
-  const handleSaveEdit = async (itemId: string) => {
+  const saveEdit = async (id: string) => {
     try {
-      await api.places.updateSavedFavorite(itemId, {
-        notes: editNotes,
-        category: editTag,
-      });
-      setEditingId(null);
-      await loadSaved(activeTag);
-    } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : "Failed to update saved place.");
+      await api.places.updateSavedFavorite(id, { notes, category: editTag });
+      setEditId(null);
+      await load(tag);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "We couldn’t update that place.");
     }
   };
 
-  const handleDelete = async (itemId: string) => {
-    const prev = savedPlaces;
-    setSavedPlaces(savedPlaces.filter((s) => s.id !== itemId));
+  const remove = async (id: string) => {
+    const prev = saved;
+    setSaved(saved.filter((s) => s.id !== id));
     try {
-      await api.places.removeSavedFavorite(itemId);
+      await api.places.removeSavedFavorite(id);
     } catch {
-      setSavedPlaces(prev);
+      setSaved(prev);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink-primary)]">
-      <Navbar />
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-default)] pb-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--primary)] font-semibold">
-              <Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>PERSONAL CURATION VAULT</span>
-            </div>
-            <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight">
-              Saved Places &amp; Inspiration
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--ink-secondary)] max-w-2xl">
-              Bookmark landmarks, stays, cafes, and mountain viewpoints via OpenStreetMap to reuse across upcoming trips.
-            </p>
-          </div>
-          <Badge variant="outline" size="md">
-            {savedPlaces.length} Saved {savedPlaces.length === 1 ? "Place" : "Places"}
-          </Badge>
+    <div className="space-y-10 pb-10">
+      <PageHero
+        eyebrow="Your wishlist"
+        title="Places you love."
+        sub="Save spots as you discover them, then drop them into any trip."
+        image="/images/saved/banner.jpg"
+        variant="coast"
+        seed={4}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(q);
+          }}
+          className="glass rounded-2xl p-2 flex flex-col sm:flex-row gap-2 max-w-2xl"
+        >
+          <label className="flex-1 flex items-center gap-3 px-4 py-3">
+            <Search className="w-4 h-4 text-[var(--gold)] shrink-0" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search a fort, beach, café, trail…"
+              className="bg-transparent outline-none w-full text-[var(--cream)] placeholder:text-[var(--cream)]/50"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={searching}
+            className="btn-sheen inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] px-6 py-3 font-medium text-white transition-all active:scale-95"
+          >
+            {searching ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Search className="w-4 h-4" />
+            )}
+            Find places
+          </button>
+        </form>
+      </PageHero>
+
+      {error && (
+        <div className="animate-fade-up rounded-2xl bg-[var(--status-disrupted-bg)] border border-[var(--status-disrupted-border)] text-[var(--status-disrupted-text)] px-5 py-4 text-sm flex items-center gap-3">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          {error}
         </div>
+      )}
 
-        {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-[var(--status-disrupted-bg)] border border-[var(--status-disrupted-border)] text-xs text-[var(--status-disrupted-text)]">
-            {errorMsg}
+      {results && (
+        <section className="animate-fade-up rounded-3xl bg-[var(--surface-card)] border border-[var(--border-default)] shadow-xl p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-serif text-2xl">Search results</h2>
+            <button
+              type="button"
+              onClick={() => setResults(null)}
+              aria-label="Close"
+              className="w-9 h-9 rounded-full hover:bg-[var(--surface-muted)] grid place-items-center"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-        )}
-
-        {/* Quick Search & Bookmark Card */}
-        <div className="p-6 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] shadow-xs space-y-4">
-          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[var(--ink-tertiary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search OpenStreetMap for any temple, cafe, trailhead, or hotel to bookmark..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-muted)]/50 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
-              />
-            </div>
-            <Button type="submit" variant="primary" size="md" disabled={isSearching} className="gap-2">
-              {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              <span>Find Places</span>
-            </Button>
-          </form>
-
-          {searchResults.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              {searchResults.map((place) => (
-                <div
-                  key={place.id}
-                  className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-muted)]/40 flex items-center justify-between gap-3"
+          {results.length === 0 ? (
+            <p className="text-[var(--ink-secondary)]">
+              Nothing found. Try a more specific name, like “Hawa Mahal Jaipur”.
+            </p>
+          ) : (
+            <ul className="grid sm:grid-cols-2 gap-3">
+              {results.map((p, i) => (
+                <li
+                  key={p.id}
+                  style={{ animationDelay: `${i * 70}ms` }}
+                  className="animate-fade-up flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-default)] p-4 hover:shadow-md transition-shadow"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold truncate">{place.name}</p>
-                    <p className="text-[11px] text-[var(--ink-tertiary)] truncate">
-                      {formatPlaceDetails(place).regionLabel || place.address || "OpenStreetMap Venue"}
+                    <p className="font-medium truncate">{p.name}</p>
+                    <p className="text-xs text-[var(--ink-secondary)] truncate">
+                      {p.address || formatPlaceDetails(p).regionLabel}
                     </p>
                   </div>
-                  <Button
+                  <button
                     type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={savingId === place.id}
-                    onClick={() => void handleSavePlace(place)}
-                    className="gap-1 shrink-0 text-xs"
+                    onClick={() => void save(p)}
+                    disabled={savingId === p.id}
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] text-[var(--cream)] px-4 py-2 text-xs font-medium hover:bg-[var(--night-2)] active:scale-95 transition-all"
                   >
-                    {savingId === place.id ? (
+                    {savingId === p.id ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
                       <Plus className="w-3.5 h-3.5" />
                     )}
-                    <span>Save</span>
-                  </Button>
-                </div>
+                    Save
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
+        </section>
+      )}
+
+      <section className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap gap-2">
+            {TAGS.map(({ id, label, Icon }) => (
+              <button
+                type="button"
+                key={id}
+                onClick={() => setTag(id)}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm border transition-all duration-300 ${
+                  tag === id
+                    ? "bg-[var(--primary)] text-[var(--cream)] border-[var(--primary)] shadow-md scale-105"
+                    : "bg-[var(--surface-card)] border-[var(--border-default)] text-[var(--ink-secondary)] hover:border-[var(--primary)]"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-[var(--ink-secondary)]">
+            {saved.length} saved {saved.length === 1 ? "place" : "places"}
+          </p>
         </div>
 
-        {/* Collection Filter Pills */}
-        <div className="flex flex-wrap items-center gap-2">
-          {COLLECTION_TAGS.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => setActiveTag(tag)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                activeTag === tag
-                  ? "bg-[var(--primary)] text-white border-[var(--primary)]"
-                  : "bg-[var(--surface)] text-[var(--ink-secondary)] border-[var(--border-default)] hover:border-[var(--border-strong)]"
-              }`}
-            >
-              {tag === "ALL" ? "All Bookmarks" : tag}
-            </button>
-          ))}
-        </div>
-
-        {/* Saved Places Grid */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[1, 2, 3].map((i) => (
+        {loading ? (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="h-44 rounded-2xl bg-[var(--surface)] border border-[var(--border-default)] animate-pulse p-5"
+                className="h-72 rounded-3xl bg-[var(--surface-card)] border border-[var(--border-default)] animate-pulse"
               />
             ))}
           </div>
-        ) : savedPlaces.length === 0 ? (
-          <div className="py-16 px-6 text-center rounded-2xl bg-[var(--surface)] border border-dashed border-[var(--border-default)] space-y-2">
-            <Bookmark className="w-7 h-7 text-[var(--accent)] mx-auto" />
-            <h3 className="font-serif text-xl font-semibold">No saved places in this collection</h3>
-            <p className="text-xs text-[var(--ink-secondary)] max-w-md mx-auto">
-              Search above or use the Place Lookup drawer inside any itinerary to bookmark stops for later.
-            </p>
-          </div>
+        ) : saved.length === 0 ? (
+          <Reveal>
+            <div className="relative overflow-hidden rounded-3xl border-2 border-dashed border-[var(--border-strong)] bg-[var(--surface-card)]/70 p-10 sm:p-14 text-center">
+              <span className="animate-float w-20 h-20 mx-auto rounded-full bg-[var(--primary)] text-[var(--cream)] grid place-items-center shadow-xl">
+                <Bookmark className="w-9 h-9" />
+              </span>
+              <h3 className="font-serif text-3xl mt-6">
+                {tag === "ALL" ? "Your wishlist is empty" : `No ${tag.toLowerCase()} saved yet`}
+              </h3>
+              <p className="text-[var(--ink-secondary)] mt-2">
+                Search above, or start with one of these.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                {IDEAS.map((idea) => (
+                  <button
+                    type="button"
+                    key={idea}
+                    onClick={() => void run(idea)}
+                    className="rounded-full border border-[var(--border-strong)] px-5 py-2 text-sm hover:bg-[var(--night)] hover:text-[var(--cream)] hover:-translate-y-0.5 transition-all"
+                  >
+                    {idea}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Reveal>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {savedPlaces.map((item) => {
-              const isEditing = editingId === item.id;
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {saved.map((s, i) => {
+              const look =
+                TAG_LOOK[s.category || ""] ?? { v: "dusk" as ScenicVariant, Icon: Bookmark };
+              const editing = editId === s.id;
               return (
-                <div
-                  key={item.id}
-                  className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface)] p-5 shadow-2xs flex flex-col justify-between space-y-4"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <Badge variant="outline" size="sm" className="gap-1">
-                        <Tag className="w-3 h-3 text-[var(--accent)]" />
-                        <span>{item.category || "Must Visit"}</span>
-                      </Badge>
-                      <button
-                        type="button"
-                        onClick={() => void handleDelete(item.id)}
-                        title="Remove bookmark"
-                        className="p-1.5 rounded-lg text-[var(--ink-tertiary)] hover:text-[var(--status-cancelled-text)] hover:bg-[var(--status-cancelled-bg)] transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                <Reveal key={s.id} delay={(i % 3) * 90}>
+                  <article className="group rounded-3xl overflow-hidden bg-[var(--surface-card)] border border-[var(--border-default)] shadow-md hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-500">
+                    <div className="relative h-32 bg-[var(--night)] overflow-hidden">
+                      <div className="absolute inset-0 transition-transform duration-1000 group-hover:scale-110">
+                        <Scenic variant={look.v} seed={s.place.name.length} />
+                      </div>
+                      <span className="absolute top-4 left-4 glass rounded-full px-3 py-1 text-xs text-[var(--cream)] inline-flex items-center gap-1.5">
+                        <look.Icon className="w-3 h-3 text-[var(--gold)]" />
+                        {s.category || "Saved"}
+                      </span>
                     </div>
-
-                    <h3 className="font-serif text-lg font-semibold text-[var(--ink-primary)]">
-                      {item.place.name}
-                    </h3>
-                    <p className="text-xs text-[var(--ink-secondary)] flex items-start gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[var(--primary)] shrink-0 mt-0.5" />
-                      <span>{item.place.address || "Address pending"}</span>
-                    </p>
-                  </div>
-
-                  {isEditing ? (
-                    <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-                      <select
-                        value={editTag}
-                        onChange={(e) => setEditTag(e.target.value)}
-                        className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs"
-                      >
-                        {COLLECTION_TAGS.filter((t) => t !== "ALL").map((t) => (
-                          <option key={t} value={t}>
-                            {t}
-                          </option>
-                        ))}
-                      </select>
-                      <textarea
-                        rows={2}
-                        value={editNotes}
-                        onChange={(e) => setEditNotes(e.target.value)}
-                        placeholder="Add personal travel notes..."
-                        className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs"
-                      />
-                      <div className="flex justify-end gap-2">
-                        <Button
+                    <div className="p-6 space-y-3">
+                      <h3 className="font-serif text-2xl leading-tight">{s.place.name}</h3>
+                      <p className="flex items-start gap-1.5 text-sm text-[var(--ink-secondary)]">
+                        <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-[var(--accent)]" />
+                        <span className="line-clamp-2">
+                          {s.place.address ||
+                            formatPlaceDetails(s.place).regionLabel ||
+                            "Location saved"}
+                        </span>
+                      </p>
+                      {editing ? (
+                        <div className="space-y-3 animate-fade-up">
+                          <textarea
+                            rows={3}
+                            value={notes}
+                            onChange={(e) => setNotes(e.target.value)}
+                            placeholder="Why do you want to go here?"
+                            className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface)] px-3 py-2 text-sm outline-none focus:border-[var(--primary)] resize-none"
+                          />
+                          <div className="flex flex-wrap gap-1.5">
+                            {TAGS.slice(1).map((t) => (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => setEditTag(t.id)}
+                                className={`rounded-full px-3 py-1 text-xs border ${
+                                  editTag === t.id
+                                    ? "bg-[var(--primary)] text-[var(--cream)] border-[var(--primary)]"
+                                    : "border-[var(--border-default)]"
+                                }`}
+                              >
+                                {t.label}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void saveEdit(s.id)}
+                              className="rounded-full bg-[var(--accent)] text-white px-4 py-2 text-xs font-medium"
+                            >
+                              Save note
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditId(null)}
+                              className="rounded-full border border-[var(--border-strong)] px-4 py-2 text-xs"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : s.notes ? (
+                        <p className="text-sm italic text-[var(--ink-secondary)] border-l-2 border-[var(--gold)] pl-3">
+                          “{s.notes}”
+                        </p>
+                      ) : (
+                        <button
                           type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setEditingId(null)}
+                          onClick={() => {
+                            setEditId(s.id);
+                            setNotes("");
+                            setEditTag(s.category || "Must Visit");
+                          }}
+                          className="inline-flex items-center gap-1.5 text-sm text-[var(--primary)] hover:text-[var(--accent)]"
                         >
-                          Cancel
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="primary"
-                          onClick={() => void handleSaveEdit(item.id)}
-                          className="gap-1"
-                        >
-                          <Check className="w-3 h-3" />
-                          <span>Save</span>
-                        </Button>
+                          <StickyNote className="w-4 h-4" />
+                          Add a note
+                        </button>
+                      )}
+                      <div className="pt-3 border-t border-[var(--border-default)] flex items-center justify-between">
+                        <span className="text-xs text-[var(--ink-tertiary)]">
+                          Saved {ago(s.createdAt)}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <Link
+                            href={`/trips/new?destination=${encodeURIComponent(
+                              s.place.city || s.place.name
+                            )}`}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary-faint)] text-[var(--primary)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--primary)] hover:text-[var(--cream)] transition-colors"
+                          >
+                            <Plane className="w-3.5 h-3.5" />
+                            Plan trip
+                          </Link>
+                          <button
+                            type="button"
+                            aria-label="Edit"
+                            onClick={() => {
+                              setEditId(s.id);
+                              setNotes(s.notes || "");
+                              setEditTag(s.category || "Must Visit");
+                            }}
+                            className="p-2 rounded-full text-[var(--ink-tertiary)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink-primary)]"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Remove"
+                            onClick={() => void remove(s.id)}
+                            className="p-2 rounded-full text-[var(--ink-tertiary)] hover:bg-[var(--status-cancelled-bg)] hover:text-[var(--status-cancelled-text)]"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  ) : (
-                    <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
-                      <p className="text-[11px] text-[var(--ink-tertiary)] flex items-center gap-1 truncate">
-                        <StickyNote className="w-3 h-3 shrink-0" />
-                        <span className="truncate">{item.notes || "No personal notes added"}</span>
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingId(item.id);
-                          setEditNotes(item.notes || "");
-                          setEditTag(item.category || "Must Visit");
-                        }}
-                        className="text-[11px] font-medium text-[var(--primary)] hover:underline shrink-0"
-                      >
-                        Edit Note
-                      </button>
-                    </div>
-                  )}
-                </div>
+                  </article>
+                </Reveal>
               );
             })}
           </div>
         )}
-      </main>
+      </section>
     </div>
   );
 }

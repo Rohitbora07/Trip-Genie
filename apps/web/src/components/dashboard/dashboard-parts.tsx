@@ -236,7 +236,7 @@ export function BoardingPass({ trip }: { trip: Trip }) {
   );
 }
 
-function CountUp({ to }: { to: number }) {
+export function CountUp({ to }: { to: number }) {
   const [v, setV] = useState(0);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {

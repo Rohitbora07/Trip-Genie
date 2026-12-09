@@ -13,8 +13,8 @@ const PROTECTED_PREFIXES = [
   "/settings",
 ];
 
-// Auth route paths (redirect logged-in users away from these)
-const AUTH_ROUTES = ["/login", "/register", "/forgot-password"];
+// Auth route paths (redirect logged-in users away from sign in / sign up)
+const AUTH_ROUTES = ["/login", "/register"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

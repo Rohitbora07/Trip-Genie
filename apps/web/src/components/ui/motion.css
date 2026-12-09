@@ -18,4 +18,11 @@
 @keyframes slide-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
 .animate-fade-in { animation: fade-in 1.1s ease both; }
 .animate-slide-bar { animation: slide-bar 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .animate-fade-in, .animate-slide-bar { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .animate-fade-in, .animate-slide-bar, .animate-pop { animation: none !important; } }
+
+/* ---- responsive hardening ---- */
+@keyframes pop { from { opacity: 0; transform: scale(.95) translateY(-6px); } to { opacity: 1; transform: none; } }
+.animate-pop { animation: pop .2s ease-out both; }
+html, body { overflow-x: clip; }
+@media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } } /* stops iOS zoom-on-focus */
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }

@@ -1,18 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Check,
-  Plus,
-  Minus,
+  ChevronDown,
   Clock,
+  Crown,
+  Minus,
+  Plus,
+  Sparkles,
   TrendingDown,
   TrendingUp,
-  Sparkles,
   X,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Reveal } from "@/components/ui/reveal";
 import type { ProposalStatus } from "@/types/api";
 
 export interface RecoveryDiffItem {
@@ -42,241 +43,285 @@ interface RecoveryOptionsViewProps {
   onRejectOption?: (option: RecoveryOption) => void;
 }
 
+const DIFF = {
+  ADDED: {
+    label: "New",
+    Icon: Plus,
+    dot: "bg-[var(--status-confirmed-text)]",
+    text: "text-[var(--status-confirmed-text)]",
+  },
+  CANCELLED: {
+    label: "Removed",
+    Icon: Minus,
+    dot: "bg-[var(--status-cancelled-text)]",
+    text: "text-[var(--status-cancelled-text)]",
+  },
+  SHIFTED: {
+    label: "Moved",
+    Icon: Clock,
+    dot: "bg-[var(--gold)]",
+    text: "text-[var(--status-shifted-text)]",
+  },
+} as const;
+
+function Ring({ score }: { score: number }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setOn(true), 250);
+    return () => clearTimeout(t);
+  }, []);
+  const clamped = Math.max(0, Math.min(100, score));
+  const C = 2 * Math.PI * 26;
+  return (
+    <div className="relative w-16 h-16 shrink-0">
+      <svg viewBox="0 0 64 64" className="w-16 h-16 -rotate-90">
+        <circle
+          cx="32"
+          cy="32"
+          r="26"
+          fill="none"
+          stroke="var(--surface-muted)"
+          strokeWidth="6"
+        />
+        <circle
+          cx="32"
+          cy="32"
+          r="26"
+          fill="none"
+          stroke="var(--primary)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={C}
+          strokeDashoffset={on ? C * (1 - clamped / 100) : C}
+          style={{ transition: "stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1)" }}
+        />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center font-serif text-lg text-[var(--ink-primary)]">
+        {clamped}%
+      </span>
+    </div>
+  );
+}
+
 export function RecoveryOptionsView({
   options,
   onSelectOption,
   onRejectOption,
 }: RecoveryOptionsViewProps) {
-  const [selectedOptId, setSelectedOptId] = useState<string>(options[0]?.id || "");
+  const [open, setOpen] = useState<Record<string, boolean>>({});
 
   if (options.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[var(--border-default)] bg-[var(--surface)] p-10 text-center space-y-2">
-        <Sparkles className="w-6 h-6 text-[var(--accent)] mx-auto" />
-        <h3 className="font-serif text-lg font-semibold text-[var(--ink-primary)]">
-          No active recovery proposals yet
-        </h3>
-        <p className="text-xs text-[var(--ink-secondary)] max-w-md mx-auto">
-          Report a problem above and we’ll show you options here, including what moves and how it affects your budget.
+      <section className="space-y-6">
+        <div>
+          <p className="text-xs uppercase tracking-[0.25em] text-[var(--accent)]">Step 2</p>
+          <h2 className="font-serif text-3xl sm:text-4xl mt-1">Your new plans will appear here</h2>
+        </div>
+        <div className="grid md:grid-cols-3 gap-5" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              style={{ animationDelay: `${i * 0.3}s` }}
+              className="animate-pulse rounded-3xl border-2 border-dashed border-[var(--border-strong)] bg-[var(--surface-card)]/50 p-6 h-64 space-y-4"
+            >
+              <div className="w-12 h-12 rounded-full bg-[var(--surface-muted)]" />
+              <div className="h-4 w-2/3 rounded bg-[var(--surface-muted)]" />
+              <div className="h-3 w-full rounded bg-[var(--surface-muted)]" />
+              <div className="h-3 w-5/6 rounded bg-[var(--surface-muted)]" />
+            </div>
+          ))}
+        </div>
+        <p className="text-sm text-[var(--ink-secondary)] flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-[var(--gold)]" />
+          Tell us what happened above and we’ll fill these in with a few ways to fix your trip.
         </p>
-      </div>
+      </section>
     );
   }
 
+  const activeOptions = options.filter((o) => o.status !== "REJECTED");
+  const best = activeOptions.length
+    ? activeOptions.reduce((a, b) => (b.scheduleMatchScore > a.scheduleMatchScore ? b : a)).id
+    : "";
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h3 className="font-serif text-2xl font-semibold text-[var(--ink-primary)]">
-            AI Recovery Proposals Comparison
-          </h3>
-          <p className="text-xs text-[var(--ink-secondary)] mt-0.5">
-            Compare generated recovery strategies side-by-side. Your current itinerary stays unchanged until you approve one.
-          </p>
-        </div>
+    <section className="space-y-6">
+      <Reveal>
+        <p className="text-xs uppercase tracking-[0.25em] text-[var(--accent)]">Step 2</p>
+        <h2 className="font-serif text-3xl sm:text-4xl mt-1">
+          {options.length} {options.length === 1 ? "way" : "ways"} to fix your trip
+        </h2>
+        <p className="text-[var(--ink-secondary)] mt-2">
+          Compare them side by side. Your current plan stays exactly as it is until you approve one.
+        </p>
+      </Reveal>
 
-        <Badge variant="accent" size="sm" className="self-start sm:self-auto gap-1">
-          <Sparkles className="w-3 h-3" />
-          <span>{options.length} AI Proposals Ready</span>
-        </Badge>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-        {options.map((option) => {
-          const isSelected = selectedOptId === option.id;
-          const isApplied = option.status === "APPLIED" || option.status === "APPROVED";
-          const isRejected = option.status === "REJECTED";
-
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {options.map((o, idx) => {
+          const applied = o.status === "APPLIED" || o.status === "APPROVED";
+          const rejected = o.status === "REJECTED";
+          const shown = open[o.id] ? o.diffs : o.diffs.slice(0, 3);
           return (
-            <div
-              key={option.id}
-              className={`rounded-2xl border p-6 flex flex-col justify-between space-y-6 transition-all duration-200 ${
-                isApplied
-                  ? "bg-[var(--status-confirmed-bg)]/30 border-[var(--status-confirmed-border)] shadow-sm"
-                  : isSelected
-                  ? "bg-[var(--surface)] border-[var(--primary)] shadow-md ring-1 ring-[var(--primary)]/20"
-                  : "bg-[var(--surface)] border-[var(--border-default)] hover:border-[var(--border-strong)]"
-              } ${isRejected ? "opacity-60" : ""}`}
-            >
-              {/* Option Header */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <Badge variant={isApplied ? "confirmed" : "outline"} size="sm">
-                    {isApplied
-                      ? "APPLIED VERSION"
-                      : isRejected
-                      ? "REJECTED"
-                      : `${option.scheduleMatchScore}% Schedule Match`}
-                  </Badge>
-
-                  {/* Financial Ledger Tag */}
-                  <div
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold ${
-                      option.isCostIncrease
-                        ? "bg-[var(--status-shifted-bg)] text-[var(--status-shifted-text)] border border-[var(--status-shifted-border)]"
-                        : "bg-[var(--status-confirmed-bg)] text-[var(--status-confirmed-text)] border border-[var(--status-confirmed-border)]"
+            <Reveal key={o.id} delay={idx * 120}>
+              <article
+                className={`group relative rounded-3xl border bg-[var(--surface-card)] p-6 sm:p-7 space-y-6 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl ${
+                  applied
+                    ? "border-[var(--status-confirmed-border)] ring-2 ring-[var(--status-confirmed-text)]/30"
+                    : o.id === best && !rejected
+                    ? "border-[var(--gold)] shadow-xl"
+                    : "border-[var(--border-default)] shadow-md"
+                } ${rejected ? "opacity-55" : ""}`}
+              >
+                {(applied || (o.id === best && !rejected)) && (
+                  <span
+                    className={`absolute -top-3 left-6 inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-xs font-medium shadow ${
+                      applied
+                        ? "bg-[var(--status-confirmed-text)] text-white"
+                        : "bg-[var(--gold)] text-[#12261D]"
                     }`}
                   >
-                    {option.isCostIncrease ? (
+                    {applied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        Your active plan
+                      </>
+                    ) : (
+                      <>
+                        <Crown className="w-3.5 h-3.5" />
+                        Best match
+                      </>
+                    )}
+                  </span>
+                )}
+                <div className="flex items-start gap-4">
+                  <Ring score={o.scheduleMatchScore} />
+                  <div className="min-w-0">
+                    <p className="text-[11px] uppercase tracking-[0.25em] text-[var(--ink-tertiary)]">
+                      Option {String.fromCharCode(65 + idx)}
+                    </p>
+                    <h3 className="font-serif text-2xl leading-tight text-[var(--ink-primary)]">
+                      {o.title}
+                    </h3>
+                  </div>
+                </div>
+                <p className="text-sm text-[var(--ink-secondary)] leading-relaxed -mt-2">
+                  {o.subtitle}
+                </p>
+
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium border ${
+                      o.isCostIncrease
+                        ? "bg-[var(--status-shifted-bg)] text-[var(--status-shifted-text)] border-[var(--status-shifted-border)]"
+                        : "bg-[var(--status-confirmed-bg)] text-[var(--status-confirmed-text)] border-[var(--status-confirmed-border)]"
+                    }`}
+                  >
+                    {o.isCostIncrease ? (
                       <TrendingUp className="w-3.5 h-3.5" />
                     ) : (
                       <TrendingDown className="w-3.5 h-3.5" />
                     )}
-                    <span>{option.costDeltaText}</span>
-                  </div>
+                    {o.costDeltaText}
+                  </span>
+                  <span className="inline-flex items-center rounded-full bg-[var(--surface-muted)] px-3 py-1.5 text-[var(--ink-secondary)]">
+                    {o.diffs.length} {o.diffs.length === 1 ? "change" : "changes"}
+                  </span>
                 </div>
 
                 <div>
-                  <h4 className="font-serif text-lg sm:text-xl font-semibold text-[var(--ink-primary)]">
-                    {option.title}
-                  </h4>
-                  <p className="text-xs text-[var(--ink-secondary)] leading-relaxed mt-0.5">
-                    {option.subtitle}
+                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--ink-tertiary)] mb-3">
+                    What changes
                   </p>
+                  {o.diffs.length === 0 ? (
+                    <p className="text-sm text-[var(--ink-tertiary)] italic">
+                      Your day stays the same, with small timing buffers.
+                    </p>
+                  ) : (
+                    <ul className="relative space-y-4 pl-6 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-px before:bg-[var(--border-default)]">
+                      {shown.map((d) => {
+                        const m = DIFF[d.type];
+                        return (
+                          <li key={d.id} className="relative animate-fade-up">
+                            <span
+                              className={`absolute -left-6 top-1 w-4 h-4 rounded-full grid place-items-center text-white ${m.dot}`}
+                            >
+                              <m.Icon className="w-2.5 h-2.5" />
+                            </span>
+                            <p className={`text-[11px] uppercase tracking-widest font-medium ${m.text}`}>
+                              {m.label}
+                              {d.timeText ? ` · ${d.timeText}` : ""}
+                            </p>
+                            <p
+                              className={`font-medium text-[var(--ink-primary)] ${
+                                d.type === "CANCELLED" ? "line-through opacity-70" : ""
+                              }`}
+                            >
+                              {d.title}
+                            </p>
+                            {d.note && (
+                              <p className="text-xs text-[var(--ink-secondary)] mt-0.5">{d.note}</p>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {o.diffs.length > 3 && (
+                    <button
+                      type="button"
+                      onClick={() => setOpen((s) => ({ ...s, [o.id]: !s[o.id] }))}
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] hover:text-[var(--accent)]"
+                    >
+                      {open[o.id] ? "Show fewer" : `Show ${o.diffs.length - 3} more`}
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform ${open[o.id] ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                  )}
                 </div>
-              </div>
 
-              {/* Semantic Visual Changes */}
-              <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
-                <p className="text-[10px] uppercase font-mono tracking-wider font-semibold text-[var(--ink-tertiary)]">
-                  Schedule Adjustments (What changes)
-                </p>
-
-                {option.diffs.length === 0 ? (
-                  <p className="text-xs text-[var(--ink-tertiary)] italic">
-                    Preserves current sequence with minimal buffer adjustments.
-                  </p>
-                ) : (
-                  option.diffs.map((diff) => {
-                    if (diff.type === "ADDED") {
-                      return (
-                        <div
-                          key={diff.id}
-                          className="p-3 rounded-xl bg-[var(--status-confirmed-bg)]/60 border border-[var(--status-confirmed-border)] text-xs space-y-0.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 font-semibold text-[var(--status-confirmed-text)] font-mono text-[11px]">
-                              <Plus className="w-3 h-3" />
-                              <span>ADDED ACTIVITY</span>
-                            </span>
-                            {diff.timeText && (
-                              <span className="font-mono text-[11px] text-[var(--ink-tertiary)]">
-                                {diff.timeText}
-                              </span>
-                            )}
-                          </div>
-                          <p className="font-medium text-[var(--ink-primary)]">{diff.title}</p>
-                          <p className="text-[11px] text-[var(--ink-secondary)]">{diff.note}</p>
-                        </div>
-                      );
-                    }
-
-                    if (diff.type === "CANCELLED") {
-                      return (
-                        <div
-                          key={diff.id}
-                          className="p-3 rounded-xl bg-[var(--status-cancelled-bg)]/60 border border-[var(--status-cancelled-border)] text-xs space-y-0.5 opacity-85"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 font-semibold text-[var(--status-cancelled-text)] font-mono text-[11px]">
-                              <Minus className="w-3 h-3" />
-                              <span>REMOVED ACTIVITY</span>
-                            </span>
-                            {diff.timeText && (
-                              <span className="font-mono text-[11px] text-[var(--ink-tertiary)]">
-                                {diff.timeText}
-                              </span>
-                            )}
-                          </div>
-                          <p className="font-medium text-[var(--ink-primary)] line-through">
-                            {diff.title}
-                          </p>
-                          <p className="text-[11px] text-[var(--status-cancelled-text)]">
-                            {diff.note}
-                          </p>
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <div
-                        key={diff.id}
-                        className="p-3 rounded-xl bg-[var(--status-shifted-bg)]/60 border border-[var(--status-shifted-border)] text-xs space-y-0.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 font-semibold text-[var(--status-shifted-text)] font-mono text-[11px]">
-                            <Clock className="w-3 h-3" />
-                            <span>SHIFTED TIMING</span>
-                          </span>
-                          <span className="font-mono text-[11px] text-[var(--status-shifted-text)] font-semibold">
-                            {diff.timeText}
-                          </span>
-                        </div>
-                        <p className="font-medium text-[var(--ink-primary)]">{diff.title}</p>
-                        <p className="text-[11px] text-[var(--ink-secondary)]">{diff.note}</p>
-                      </div>
-                    );
-                  })
+                {o.pros.length > 0 && (
+                  <div className="rounded-2xl bg-[var(--surface-muted)]/70 p-4">
+                    <p className="text-xs uppercase tracking-[0.2em] text-[var(--ink-tertiary)] mb-2">
+                      Why this works
+                    </p>
+                    <ul className="space-y-1.5 text-sm text-[var(--ink-secondary)]">
+                      {o.pros.map((p, i) => (
+                        <li key={i} className="flex gap-2">
+                          <Check className="w-4 h-4 mt-0.5 shrink-0 text-[var(--primary)]" />
+                          {p}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
-              </div>
 
-              {/* Trade-offs */}
-              {option.pros.length > 0 && (
-                <div className="p-3.5 rounded-xl bg-[var(--surface-muted)]/70 border border-[var(--border-default)] text-xs space-y-2">
-                  <p className="text-[10px] uppercase font-mono tracking-wider font-semibold text-[var(--ink-tertiary)]">
-                    Trade-off Analysis
-                  </p>
-                  <ul className="space-y-1 text-[11px] text-[var(--ink-secondary)]">
-                    {option.pros.map((pro, i) => (
-                      <li key={i} className="flex items-start gap-1.5">
-                        <span className="font-bold text-[var(--primary)]">•</span>
-                        <span>{pro}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant={isApplied ? "secondary" : isSelected ? "primary" : "outline"}
-                  size="md"
-                  disabled={isApplied || isRejected}
-                  className="flex-1 gap-2 shadow-xs"
-                  onClick={() => {
-                    setSelectedOptId(option.id);
-                    onSelectOption(option);
-                  }}
-                >
-                  <Check className="w-4 h-4" />
-                  <span>
-                    {isApplied
-                      ? "Applied to Itinerary"
-                      : isRejected
-                      ? "Rejected"
-                      : "Review & Approve"}
-                  </span>
-                </Button>
-
-                {onRejectOption && !isApplied && !isRejected && (
-                  <Button
+                <div className="flex items-center gap-2">
+                  <button
                     type="button"
-                    variant="outline"
-                    size="md"
-                    title="Reject proposal"
-                    onClick={() => onRejectOption(option)}
-                    className="px-3 text-[var(--ink-secondary)] hover:text-[var(--status-cancelled-text)]"
+                    disabled={applied || rejected}
+                    onClick={() => onSelectOption(o)}
+                    className="btn-sheen flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[var(--primary)] hover:bg-[var(--night-2)] text-[var(--cream)] px-5 py-3.5 text-sm font-medium transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
                   >
-                    <X className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-            </div>
+                    <Check className="w-4 h-4" />
+                    {applied ? "Plan applied" : rejected ? "Declined" : "Choose this plan"}
+                  </button>
+                  {onRejectOption && !applied && !rejected && (
+                    <button
+                      type="button"
+                      title="Not for me"
+                      onClick={() => onRejectOption(o)}
+                      className="w-12 h-12 rounded-full border border-[var(--border-strong)] grid place-items-center text-[var(--ink-secondary)] hover:text-[var(--status-cancelled-text)] hover:border-[var(--status-cancelled-text)] transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </article>
+            </Reveal>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
